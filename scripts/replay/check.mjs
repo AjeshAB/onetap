@@ -35,7 +35,8 @@ try {
   await c.ev(`(() => { const rp = blockops.replay; rp.setPaused(true); window.shown = () => rp.clock.run(rp.clock.now, () => look2(blockops, blockops.s)); window.compare = (t, a) => { const b = TRUTH[t], far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (!b) return null;
     const d = { t, me: far(a.f, b.f), yaw: Math.abs(a.yaw - b.yaw), them: 0, lag: 0, who: 0, same: {} };
     for (const id of new Set([...Object.keys(a.r), ...Object.keys(b.r)])) { if (!a.r[id] || !b.r[id]) { d.who++; continue; } /* (the live game draws them when a frame comes, late or not: the same path, up to 100 ms sooner or later) */ let best = 1e9, lag = 0; for (let k = -6; k <= 6; k++) { const p = TRUTH[t + k]?.r[id]; if (!p) continue; const e = far(a.r[id], p) + Math.abs(k) * 1e-4; if (e < best) { best = e; lag = k; } } d.them = Math.max(d.them, best); if (Math.abs(lag) > Math.abs(d.lag)) d.lag = lag; }
-    for (const k of ['alive', 'mag', 'slot', 'gun', 'score', 'feed', 'card']) if (a[k] !== b[k]) d.same[k] = [a[k], b[k]];
+    for (const k of ['alive', 'mag', 'slot', 'gun', 'parts', 'score', 'feed', 'card']) if (a[k] !== b[k]) d.same[k] = [a[k], b[k]];
+    for (const id in a.theirs) { const p = a.theirs[id]; if (b.theirs[id] && ![-6, -3, 0, 3, 6].some((k) => TRUTH[t + k]?.theirs[id] === p)) d.same.theirs = [b.theirs[id], p]; }
     if (JSON.stringify(a.cargo) !== JSON.stringify(b.cargo)) d.same.cargo = [a.cargo, b.cargo];
     if (Math.abs(a.hp - b.hp) > 0.11) d.same.hp = [a.hp, b.hp]; if (Math.abs(a.left - b.left) > 0.3) d.same.left = [a.left, b.left]; if (Math.abs(a.reload - b.reload) > 0.002) d.same.reload = [a.reload, b.reload];
     return d; };
@@ -48,6 +49,7 @@ try {
   check(straight.me[1] < 0.02 && straight.yaw < 0.001, 'you are where you were, looking where you looked');
   check(straight.them[0] < 0.06 && straight.them[1] < 0.2 && straight.lagTicks[0] <= 2, 'so is everybody else'); // (6 cm: half a tick of running, the worst of everyone at each tick)
   check(['alive', 'mag', 'slot', 'gun'].every((k) => few(k, 0.002)), 'your gun and your life are the same, tick for tick');
+  check(few('parts', 0.002) && few('theirs', 0.01) && (await c.ev(`new Set(Object.values(TRUTH).map((x) => x.parts)).size`)) > 3, 'the parts on your gun and theirs, and your laser or light on or off');
   check(few('score', 0.01) && few('feed', 0.02) && few('card', 0.01) && few('hp', 0.01) && few('left', 0.02), 'so are the score, the clock, the feed and the killcam card');
 
   // Jumping: anywhere, both ways, it must look the same as having watched up to there
@@ -56,7 +58,7 @@ try {
     ms.sort((a, b) => a - b); return { ...tally(all), ms: [ms[20], ms[39]].map(Math.round) }; })()`);
   console.log('40 jumps:', JSON.stringify(jumps, null, 1));
   check(jumps.me[1] < 0.02 && jumps.them[0] < 0.05 && jumps.them[2] < 0.6 && jumps.who <= 2, 'after a jump everybody stands where they stood');
-  check(['alive', 'mag', 'slot', 'gun', 'score', 'card'].every((k) => !jumps.differ[k]), 'and everything else is as it was');
+  check(['alive', 'mag', 'slot', 'gun', 'parts', 'score', 'card'].every((k) => !jumps.differ[k]), 'and everything else is as it was');
   check(jumps.ms[1] < 1500, `a jump takes ${jumps.ms[0]} ms, at worst ${jumps.ms[1]}`);
 
   // Pictures: the moment before each of the first kills

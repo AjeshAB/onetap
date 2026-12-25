@@ -1,5 +1,5 @@
 import { Packr, Unpackr } from 'msgpackr';
-import type { LoadoutIds, MatchMsg, RosterEntry, SkinChoice, SnapshotMsg, SnapPlayer, TimeOfDay } from '@blockops/shared';
+import type { LoadoutIds, MatchMsg, RosterEntry, SkinChoice, SnapshotMsg, SnapPlayer, TimeOfDay, WeaponMods } from '@blockops/shared';
 
 /**
  * What a replay is made of (docs/design/REPLAYS.md, ADR-0014). No browser or game code in here: scripts/replay-test.ts runs it.
@@ -42,7 +42,7 @@ export const C = Object.fromEntries(COLS.map(([name], i) => [name, i])) as Recor
 const SCALE = COLS.map(([, k]) => k);
 
 /** Bits of the `flags` column. */
-export const OWN = { GROUNDED: 1, CROUCHED: 2, SPRINTING: 4, JUMPED: 8, SLID: 16, FLYING: 32, INSPECT: 64 } as const;
+export const OWN = { GROUNDED: 1, CROUCHED: 2, SPRINTING: 4, JUMPED: 8, SLID: 16, FLYING: 32, INSPECT: 64, RAIL_ON: 128 } as const;
 
 /** What your weapon did in a tick: [dry, mode changed, swing 0 / 1 slash / 2 stab, hits and holes]. */
 export type OwnShot = [origin: number[], dir: number[], end: number[], normal: number[] | 0, playerId: number, flags: number];
@@ -56,10 +56,10 @@ export const OWN_EVENT = '@own';
 /** The messages kept. Not the ones about the connection ('ack', 'pong'), the vote and the move to the next map. */
 export const RECORDED: ReadonlySet<string> = new Set([
   'roster', 'snap', 'killcam', 'chat', 'cheat', 'cmdlog', 'pings', 'shot', 'hit', 'dmg', 'death', 'spawn', 'match', 'notice',
-  'loadout', 'skin',
+  'loadout', 'mods', 'skin',
 ]);
 /** Those that change what is true from then on: the only ones a jump along the timeline has to go through. */
-export const LASTING: ReadonlySet<string> = new Set(['roster', 'cheat', 'pings', 'death', 'spawn', 'match', 'loadout', 'skin']);
+export const LASTING: ReadonlySet<string> = new Set(['roster', 'cheat', 'pings', 'death', 'spawn', 'match', 'loadout', 'mods', 'skin']);
 
 /** One message: it came `off` ms after the tick before tick `i` of its chunk. */
 export type TapeMsg = [i: number, off: number, type: string, payload: unknown];
@@ -75,6 +75,8 @@ export interface KeyFrame {
   alive: boolean;
   maxHp: number;
   loadout: LoadoutIds;
+  /** What's on your guns. Missing: nothing (recorded before there were parts). */
+  mods?: WeaponMods;
   death: { killer: number; x: number; y: number; z: number; ago: number; left: number } | null;
   lastKiller: number;
   /** Your kills of the last seconds: how long ago each was. */

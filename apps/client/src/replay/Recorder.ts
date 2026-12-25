@@ -89,7 +89,7 @@ export class Recorder {
     put(C.yaw, p.yaw); put(C.pitch, p.pitch); put(C.eye, p.eye);
     put(C.slide, move.slideTime); put(C.landed, p.landed);
     r[C.flags] = (move.grounded ? OWN.GROUNDED : 0) | (move.crouched ? OWN.CROUCHED : 0) | (move.sprinting ? OWN.SPRINTING : 0) | (move.jumped ? OWN.JUMPED : 0) | (move.slid ? OWN.SLID : 0)
-      | (move.flying ? OWN.FLYING : 0) | (inspect ? OWN.INSPECT : 0);
+      | (move.flying ? OWN.FLYING : 0) | (inspect ? OWN.INSPECT : 0) | (st.railOn ? OWN.RAIL_ON : 0);
     r[C.want] = want; r[C.slot] = st.slot;
     for (let i = 0; i < 3; i++) r[C.m0 + i] = st.mags[i] ?? 0;
     r[C.mode] = FIRE_MODES.indexOf(st.modes[st.slot] ?? 'semi');

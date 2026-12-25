@@ -5,8 +5,8 @@
  * The playing back itself: node scripts/replay/check.mjs (a real match in Chrome, recorded and compared).
  */
 import { gzipSync } from 'node:zlib';
-import { MAPS, type RosterEntry, type SnapshotMsg } from '@blockops/shared';
-import { C, CHUNK_TICKS, ChunkWriter, NCOLS, COLS, readChunk, toCol, type KeyFrame } from '../apps/client/src/replay/format.ts';
+import { MAPS, cleanMods, type RosterEntry, type SnapshotMsg, type WeaponMods } from '@blockops/shared';
+import { C, CHUNK_TICKS, ChunkWriter, LASTING, NCOLS, COLS, OWN, readChunk, toCol, type KeyFrame } from '../apps/client/src/replay/format.ts';
 import { mapVersion } from '../apps/client/src/replay/mapVersion.ts';
 
 let bad = 0;
@@ -49,6 +49,19 @@ check(c.msgs.some((m) => m[2] === 'death' && m[0] === 77) && !c.msgs.some((m) =>
 check(c.own[C.yaw + 900 * NCOLS]! === -45, 'turning round and round is no trouble');
 const kb = gzipSync(bytes).length / 1024;
 check(kb < 130, `20 s of ${PLAYERS} people (random walks, the worst case) take ${kb.toFixed(0)} KB, 15 minutes ${((kb * 45) / 1024).toFixed(1)} MB`);
+
+// What's on the guns
+const mods: WeaponMods = { suppressed: [false, true, false], optic: ['', 'reddot-b', ''], rail: ['laser-a', 'flashlight-b', ''] };
+const w2 = new ChunkWriter(0, { ...key, mods });
+w2.message(1, 'mods', mods);
+w2.row()[C.flags] = OWN.RAIL_ON | OWN.GROUNDED;
+w2.next();
+const c2 = readChunk(w2.bytes());
+check(JSON.stringify(c2.key.mods) === JSON.stringify(mods) && JSON.stringify(c2.msgs) === JSON.stringify([[0, 1, 'mods', mods]]), 'the parts on your guns come back, at the start and when they change');
+check(LASTING.has('mods') && c2.own[C.flags] === OWN.RAIL_ON + OWN.GROUNDED, 'a jump goes through them, and the light is on or off as it was');
+check(c.key.mods === undefined, 'a replay from before there were parts has none');
+const bare = JSON.stringify({ suppressed: [false, false, false], optic: ['', '', ''], rail: ['', '', ''] });
+check(JSON.stringify(cleanMods(mods)) === JSON.stringify(mods) && [undefined, null, 7, 'x', {}, { suppressed: 3, optic: ['<b>', '__proto__', 'laser-a'], rail: { 0: 'laser-a' } }].every((v) => JSON.stringify(cleanMods(v)) === bare), 'parts out of a file from anywhere: only ones there are, in their own place');
 
 const versions = MAPS.map((m) => mapVersion(m.id));
 check(new Set(versions).size === MAPS.length, `every map has its own version: ${versions.join(', ')}`);

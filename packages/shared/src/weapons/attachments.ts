@@ -51,6 +51,21 @@ export interface WeaponMods {
   rail: string[];
 }
 
+/** What is on somebody's guns, out of a file from anywhere: only parts there are, each in its own place. */
+export function cleanMods(raw: unknown): WeaponMods {
+  const m = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const at = (list: unknown, i: number): unknown => (Array.isArray(list) ? list[i] : undefined);
+  const part = (list: unknown, i: number, slot: AttSlot) => {
+    const id = at(list, i);
+    return typeof id === 'string' && Object.hasOwn(ATTACHMENTS, id) && ATTACHMENTS[id]!.slot === slot ? id : '';
+  };
+  return {
+    suppressed: [0, 1, 2].map((i) => at(m.suppressed, i) === true),
+    optic: [0, 1, 2].map((i) => part(m.optic, i, 'optic')),
+    rail: [0, 1, 2].map((i) => part(m.rail, i, 'rail')),
+  };
+}
+
 export function sameMods(a: WeaponMods, b: WeaponMods): boolean {
   for (let i = 0; i < 3; i++) if (!!a.suppressed[i] !== !!b.suppressed[i] || (a.optic[i] ?? '') !== (b.optic[i] ?? '') || (a.rail[i] ?? '') !== (b.rail[i] ?? '')) return false;
   return true;

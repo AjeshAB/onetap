@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Room } from '@colyseus/sdk';
 import {
-  DEFAULT_LOADOUT, FIRE_MODES, TICK_DT, WEAPONS, sanitizeName,
+  DEFAULT_LOADOUT, cleanMods, FIRE_MODES, TICK_DT, WEAPONS, sanitizeName,
   type DeathMsg, type LoadoutIds, type RosterEntry, type SnapshotMsg, type SpawnMsg, type WelcomeMsg,
 } from '@blockops/shared';
 import type { Player } from '../game/Player.ts';
@@ -96,7 +96,7 @@ export class ReplayPlayer {
     this.net = new NetSession(this.room as unknown as Room);
     for (const [id, choice] of skins) this.room.play('skin', [id, choice]);
     const { key, own } = this.at_(0);
-    const spawn: SpawnMsg = { x: own[C.x]!, y: own[C.y]!, z: own[C.z]!, yaw: own[C.yaw]!, protectedFor: 0, loadout: key.loadout, maxHp: key.maxHp };
+    const spawn: SpawnMsg = { x: own[C.x]!, y: own[C.y]!, z: own[C.z]!, yaw: own[C.yaw]!, protectedFor: 0, loadout: key.loadout, mods: key.mods, maxHp: key.maxHp };
     const welcome: WelcomeMsg = { id: meta.myId, tick: key.tick, roomName: 'REPLAY', map: meta.map, time: meta.time, spawn };
     this.room.play('welcome', welcome);
     this.room.play('roster', key.roster);
@@ -338,6 +338,7 @@ export class ReplayPlayer {
     st.reloading = this.own(C.reload); st.ads = this.own(C.ads);
     st.punchPitch = this.own(C.punchPitch); st.punchYaw = this.own(C.punchYaw);
     st.accuracy = this.own(C.accuracy); st.sprintPenalty = this.own(C.tired);
+    st.railOn = this.flag(OWN.RAIL_ON);
     const e = this.event;
     if (!e) return NOTHING;
     const [dry, mode, swing, shots] = e;
@@ -371,11 +372,13 @@ const vec = (v: number[], k: number) => new THREE.Vector3(v[0]! / k, v[1]! / k, 
 function clean(c: Chunk): Chunk {
   c.key.roster = roster(c.key.roster);
   c.key.loadout = loadout(c.key.loadout);
+  c.key.mods = cleanMods(c.key.mods);
   for (const m of c.msgs) {
     const [, , type, p] = m;
     if (type === 'roster') m[3] = roster(p as RosterEntry[]);
-    else if (type === 'spawn') { const s = p as SpawnMsg; s.loadout = loadout(s.loadout); }
+    else if (type === 'spawn') { const s = p as SpawnMsg; s.loadout = loadout(s.loadout); s.mods = cleanMods(s.mods); }
     else if (type === 'loadout') m[3] = loadout(p as LoadoutIds);
+    else if (type === 'mods') m[3] = cleanMods(p);
     else if (type === 'death') { const d = p as DeathMsg; d.weapon = String(d.weapon).replace(/[^\w-]/g, ''); d.streak |= 0; d.multi |= 0; d.ended |= 0; }
     else if (type === 'snap') m[3] = (p as SnapshotMsg).map((v, i) => (i === 0 ? Number(v) : v)) as SnapshotMsg;
   }
@@ -386,5 +389,5 @@ const loadout = (ids: LoadoutIds): LoadoutIds => [known(ids?.[0], DEFAULT_LOADOU
 const roster = (list: RosterEntry[]): RosterEntry[] =>
   (Array.isArray(list) ? list : []).map((r) => ({
     ...r, id: Number(r.id), team: Number(r.team), name: sanitizeName(r.name), kills: Number(r.kills) || 0, deaths: Number(r.deaths) || 0, assists: Number(r.assists) || 0, hs: Number(r.hs) || 0,
-    loadout: loadout(r.loadout),
+    loadout: loadout(r.loadout), mods: cleanMods(r.mods),
   }));

@@ -5,10 +5,10 @@
  *    watchers out of snapshots / team counts, SPECTATE and JOIN GAME (refused while full, then in and spawned).
  * 2. A host that turned watching off: WATCH refused, SPECTATE refused, a full game stays full.
  * 3. At most MAX_WATCHERS watchers. 3b. Alone and watching: the bots keep playing.
- * 3c. First person: 60 states a second to first-person watchers only (players and bodycam watchers get none).
+ * 3c. First person: 60 states a second to first-person watchers only (players and bodycam watchers get none), with the laser or light on or off.
  */
 import { Client, type Room } from '@colyseus/sdk';
-import { MAX_WATCHERS, encodeInput, type RosterEntry, type SnapshotMsg, type RoomMetadata } from '@blockops/shared';
+import { MAX_WATCHERS, SPEC_F, encodeInput, type RosterEntry, type SnapshotMsg, type RoomMetadata, type SpecStateMsg } from '@blockops/shared';
 
 const [port = '2568'] = process.argv.slice(2);
 const client = new Client(`http://localhost:${port}`);
@@ -32,6 +32,10 @@ interface Who {
   roster: RosterEntry[];
   snap: SnapshotMsg | null;
   specst: number;
+  /** The player watched has their laser or light on. */
+  railOn: boolean | null;
+  /** What this one sends about their own. */
+  light: boolean;
   spechits: number;
   stop(): void;
 }
@@ -42,7 +46,7 @@ async function join(name: string, roomId: string, spectate = false): Promise<Who
 }
 
 function wire(room: Room, name: string): Who {
-  const w: Who = { room, name, spec: [], notices: [], spawns: 0, roster: [], snap: null, specst: 0, spechits: 0, stop: () => {} };
+  const w: Who = { room, name, spec: [], notices: [], spawns: 0, roster: [], snap: null, specst: 0, railOn: null, light: true, spechits: 0, stop: () => {} };
   for (const t of QUIET) room.onMessage(t, () => {});
   room.onMessage('spec', (m: number) => w.spec.push(m));
   room.onMessage('notice', (m: string) => {
@@ -52,13 +56,13 @@ function wire(room: Room, name: string): Who {
   room.onMessage('spawn', () => w.spawns++);
   room.onMessage('roster', (r: RosterEntry[]) => (w.roster = r));
   room.onMessage('snap', (s: SnapshotMsg) => (w.snap = s));
-  room.onMessage('specst', () => w.specst++);
+  room.onMessage('specst', (m: SpecStateMsg) => { w.specst++; w.railOn = (m[11] & SPEC_F.RAIL_ON) !== 0; });
   room.onMessage('spechit', () => w.spechits++);
   room.onMessage('specdmg', () => {});
   let seq = 0;
   const timer = setInterval(() => {
     seq++;
-    room.send('in', encodeInput(seq, { forward: 0, right: 0, jump: false, crouch: false, sprint: false, ads: false, yaw: 0 }, false, 0, { fire: false, reload: false, toggleMode: false, slot: 0, renderTick: 0 }));
+    room.send('in', encodeInput(seq, { forward: 0, right: 0, jump: false, crouch: false, sprint: false, ads: false, yaw: 0 }, false, 0, { fire: false, reload: false, toggleMode: false, slot: 0, railOn: w.light, renderTick: 0 }));
   }, 1000 / 30);
   w.stop = () => clearInterval(timer);
   return w;
@@ -202,6 +206,10 @@ lobby.onMessage('-', (id: string) => listed.delete(id));
   await wait(2000);
   const rate = (ben.specst - b0) / 2;
   check(rate > 50 && rate < 70, `first-person watcher: ${rate.toFixed(0)} states / s`);
+  const was = ben.railOn;
+  ann.light = false;
+  await wait(300);
+  check(was === true && ben.railOn === false, 'and sees her switch her laser or light off');
   check(dee.specst === 0, `bodycam watcher: none (${dee.specst})`);
   check(ann.specst === 0 && cal.specst === 0, `players: none (${ann.specst}, ${cal.specst})`);
   ben.room.send('watch', [0, 0]);
