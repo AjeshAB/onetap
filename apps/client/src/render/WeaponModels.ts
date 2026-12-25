@@ -27,7 +27,8 @@ export interface WeaponModel {
 }
 
 const BASE = '/models/weapons/quaternius/';
-const url = (file: string) => BASE + file + '.glb';
+/** Files with a folder ('attachments/laser-a') live under /models/weapons/ instead. */
+const url = (file: string) => (file.includes('/') ? '/models/weapons/' : BASE) + file + '.glb';
 const loader = new GLTFLoader();
 const cache = new Map<string, Promise<WeaponModel>>();
 /** Parsed files, shared by every bake of the same model (icons, viewmodel, third person, scoped variants). */
@@ -106,6 +107,8 @@ export function standInGun(length: number, pistol: boolean): WeaponModel {
 export interface BakeOptions {
   /** Drop glass faces (scopes); the glass bounds are still measured. */
   stripGlass?: boolean;
+  /** Keep the file's own way up and its own middle, instead of turning its longest side into the barrel (lasers, lights). */
+  native?: boolean;
 }
 
 export function loadWeaponModel(file: string, length: number, o: BakeOptions = {}): Promise<WeaponModel> {
@@ -114,7 +117,7 @@ export function loadWeaponModel(file: string, length: number, o: BakeOptions = {
   if (!p) {
     // `proc:<name>`: a model built in code (render/ProcModels.ts): the knives, the Hand Cannon.
     p = file.startsWith('proc:')
-      ? import('./ProcModels.ts').then((m) => m.buildProcModel(file.slice(5), length))
+      ? import('./ProcModels.ts').then((m) => m.buildProcModel(file.slice(5), length, o.stripGlass))
       : loadScene(file).then((scene) => bake(scene, length, o));
     p.catch(() => cache.delete(key));
     cache.set(key, p);
@@ -159,14 +162,14 @@ function bake(root: THREE.Object3D, length: number, opts: BakeOptions = {}): Wea
   const order = [0, 1, 2].sort((a, b) => dims[b]! - dims[a]!);
   const axis = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0);
   const r0 = axis(order[0]!), r1 = axis(order[1]!), r2 = new THREE.Vector3().crossVectors(r0, r1);
-  geo.applyMatrix4(new THREE.Matrix4().set(r0.x, r0.y, r0.z, 0, r1.x, r1.y, r1.z, 0, r2.x, r2.y, r2.z, 0, 0, 0, 0, 1));
-  geo.rotateY(Math.PI / 2); // barrel +X → −Z
+  if (!opts.native) geo.applyMatrix4(new THREE.Matrix4().set(r0.x, r0.y, r0.z, 0, r1.x, r1.y, r1.z, 0, r2.x, r2.y, r2.z, 0, 0, 0, 0, 1));
+  if (!opts.native) geo.rotateY(Math.PI / 2); // barrel +X → −Z
   geo.computeBoundingBox();
   const k = length / dims[order[0]!]!;
   geo.scale(k, k, k);
   geo.computeBoundingBox();
   const c = geo.boundingBox!.getCenter(new THREE.Vector3());
-  geo.translate(-c.x, -c.y, -c.z);
+  geo.translate(opts.native ? 0 : -c.x, -c.y, -c.z);
   geo.computeBoundingBox();
   geo.computeVertexNormals();
 

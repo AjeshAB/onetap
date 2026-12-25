@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { PLAYER, WEAPONS } from '@blockops/shared';
 import { WEAPON_MATERIAL, loadWeaponModel, standInGun, type WeaponModel } from '../WeaponModels.ts';
-import { visualFor } from '../../game/WeaponCatalog.ts';
+import { visualFor, type WeaponVisual } from '../../game/WeaponCatalog.ts';
+import { BARE, Fittings, type Fitted } from '../Fittings.ts';
 import { BONE, BONE_COUNT, characterLayout, type CharacterLayout } from './CharacterGeometry.ts';
 import { solveLimb } from './Ik.ts';
 import { skinGeometry } from './SkinGeometry.ts';
@@ -282,6 +283,7 @@ export class Character {
   /** Show the model of the weapon this player holds (shared, cached geometry). null = empty hands. */
   setWeapon(id: string | null) {
     if ((id ?? '') === this.weaponId) return;
+    this.shown = null;
     if (this.weaponId) this.switchT = 0; // weapon switch (not the first weapon): the new one comes up from low
     this.weaponId = id ?? '';
     const def = id ? WEAPONS[id] : undefined;
@@ -292,6 +294,7 @@ export class Character {
     if (!id) {
       this.hold = null;
       this.gun.visible = false;
+      this.fit();
       return;
     }
     const visual = visualFor(id);
@@ -308,6 +311,9 @@ export class Character {
       this.gun.rotation.set(0, 0, 0);
       this.gun.visible = true;
       this.gun.updateMatrix(); // (the hands read it before the first render)
+      this.muzzle.copy(wm.muzzle);
+      this.shown = visual;
+      this.fit();
     };
     // Normally it's here already (every gun is fetched on the loading screen). Late or failed: a plain one meanwhile,
     // so nobody stands there with empty hands.
@@ -317,6 +323,32 @@ export class Character {
       (wm) => { clearTimeout(late); show(wm); },
       () => { clearTimeout(late); plain(); },
     );
+  }
+
+  /** What's on their gun (Fittings.ts). */
+  setParts(optic: string, rail: string, suppressed: boolean) {
+    const p = this.parts;
+    if (p.optic === optic && p.rail === rail && p.suppressed === suppressed) return;
+    this.parts = { optic, rail, suppressed };
+    this.fit();
+  }
+  private parts: Readonly<Fitted> = BARE;
+  private fittings = new Fittings(false);
+  private muzzle = new THREE.Vector3();
+  /** The gun that's drawn (null: none, or still loading). */
+  private shown: WeaponVisual | null = null;
+  private fit() {
+    this.fittings.put(this.shown, this.hold?.scale ?? 1, this.muzzle, this.parts, this.gun);
+  }
+
+  /** Where their laser or light is and the way the barrel points, whatever they're doing with it (world). False: none on it. */
+  railRay(from: THREE.Vector3, dir: THREE.Vector3): boolean {
+    const { rail } = this.fittings;
+    if (!rail || !this.gun.visible) return false;
+    this.gun.updateWorldMatrix(true, false);
+    from.copy(rail.emitter).applyMatrix4(this.gun.matrixWorld);
+    dir.set(0, 0, -1).transformDirection(this.gun.matrixWorld);
+    return true;
   }
 
   /** Pose for this frame. */

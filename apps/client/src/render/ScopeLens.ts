@@ -14,7 +14,7 @@ const shared = {
 let inUse = false;
 const tmpSize = new THREE.Vector2();
 
-/** True while a gun with a scope is in hand (the game then captures the scene). */
+/** True while a gun with a scope or a sight is in hand (the game then captures the scene). */
 export const lensActive = () => inUse;
 export function setLensActive(on: boolean) {
   inUse = on;
@@ -76,9 +76,59 @@ export function scopeLensMaterial(zoom: number, rear: THREE.Box3): THREE.ShaderM
   });
 }
 
-/** A lens nobody sees, kept with the gun in your hands: the first scope you pick up doesn't stop the game (render/Warm.ts). */
-export function lensStandIn(): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), scopeLensMaterial(1, new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(1, 1, 1))));
-  m.visible = false;
-  return m;
+/**
+ * A sight's window (1×): the same copy, unmagnified, so what you see through it has the sight's housing but not the gun's own
+ * sights. A hair of refraction at the rim, a cool tint, and a sky reflection that shows from the side and nearly goes when you look
+ * straight through (owner: glass, not a cut-out).
+ */
+export function sightGlassMaterial(glass: THREE.Box3): THREE.ShaderMaterial {
+  const half = glass.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...shared,
+      uCenter: { value: glass.getCenter(new THREE.Vector3()) },
+      uHalf: { value: new THREE.Vector2(Math.max(half.x, 1e-4), Math.max(half.y, 1e-4)) },
+    },
+    vertexShader: /* glsl */ `
+      uniform vec3 uCenter;
+      uniform vec2 uHalf;
+      varying vec2 vLocal;   // -1..1 across the glass
+      varying vec3 vViewN;
+      varying vec3 vViewPos;
+      void main() {
+        vLocal = (position.xy - uCenter.xy) / uHalf;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = mv.xyz;
+        vViewN = normalMatrix * normal;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tScene;
+      uniform vec2 uRes;
+      varying vec2 vLocal;
+      varying vec3 vViewN;
+      varying vec3 vViewPos;
+      void main() {
+        float r = length(vLocal);
+        vec2 refr = vLocal * 0.0035 * r * r * r * vec2(uRes.y / uRes.x, 1.0);
+        vec3 col = texture2D(tScene, gl_FragCoord.xy / uRes - refr).rgb * vec3(0.94, 0.985, 1.0);
+        float fres = pow(1.0 - abs(dot(normalize(vViewN), normalize(-vViewPos))), 3.0);
+        col *= 1.0 - 0.3 * smoothstep(0.55, 1.08, r);
+        vec3 sky = mix(vec3(0.5, 0.6, 0.72), vec3(0.95, 0.97, 1.0), smoothstep(-0.7, 0.9, vLocal.y));
+        float glint = smoothstep(0.22, 0.0, abs((vLocal.x + vLocal.y) * 0.7 - 0.45));
+        col += sky * (0.035 + 0.5 * fres) + glint * (0.025 + 0.3 * fres);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    toneMapped: false,
+  });
+}
+
+/** Lenses nobody sees, kept with the gun in your hands: the first scope or sight you pick up doesn't stop the game (render/Warm.ts). */
+export function lensStandIns(): THREE.Mesh[] {
+  const box = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(1, 1, 1));
+  return [scopeLensMaterial(1, box), sightGlassMaterial(box)].map((material) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), material);
+    m.visible = false;
+    return m;
+  });
 }

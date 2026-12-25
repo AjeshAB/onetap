@@ -4,8 +4,8 @@
 (async () => {
   const vm = blockops.viewmodel, gl = blockops.renderer.gl;
   const from = (f) => import(`/src/${f}.ts`);
-  const [{ visualFor }, { defaultSkinTexture }, { GUN_MOVES }, { KNIFE_MOVES }, { GUN_FLOURISHES }, { BONE }, { CH }] = await Promise.all(
-    ['game/WeaponCatalog', 'render/character/DefaultSkins', 'render/GunMoves', 'render/KnifeMoves', 'render/GunFlourishes', 'render/character/CharacterGeometry', 'render/HandMoves'].map(from));
+  const [{ visualFor }, { defaultSkinTexture }, { GUN_MOVES }, { KNIFE_MOVES }, { BONE }, { CH }] = await Promise.all(
+    ['game/WeaponCatalog', 'render/character/DefaultSkins', 'render/GunMoves', 'render/KnifeMoves', 'render/character/CharacterGeometry', 'render/HandMoves'].map(from));
   const { WEAPONS } = await import(`/@fs/${REPO}/packages/shared/src/index.ts`);
   const T = await import(performance.getEntriesByType('resource').map((r) => r.name).find((n) => /deps\/three\.js/.test(n)));
   const V = (...a) => new T.Vector3(...a);
@@ -28,7 +28,7 @@
     gl.clear();
     gl.render(vm.scene, vm.camera);
   };
-  const put = async (id, kit = {}) => { await vm.setWeapon(visualFor(id), !!kit.barrel, kit.optic ?? null, kit.underbarrel ?? null, kit.rail ?? null); await new Promise((r) => setTimeout(r, 400)); };
+  const put = async (id, kit = {}) => { await vm.setWeapon(visualFor(id), { optic: kit.optic ?? '', rail: kit.rail ?? '', suppressed: !!kit.barrel }); await new Promise((r) => setTimeout(r, 400)); };
 
   /**
    * One move of one weapon, ready to be played: how long, how it starts, what happens at `t`, and what the game would tell
@@ -55,7 +55,6 @@
         return { ...R, rest: { mag }, len: S.start + S.perShell * all + 1.3, opt: (t) => { const m = Math.min(d.magSize, mag + Math.max(0, Math.floor((t - S.start) / S.perShell))); return m >= d.magSize ? { mag: m, reload: 0 } : { mag: m, reload: t < S.start ? 0 : ((t - S.start) % S.perShell) / S.perShell, shellReload: true }; } };
       }
       if (name === 'draw') return { ...R, start: () => { vm.draw = 1; vm.start('draw', g.draw, 0); }, len: g.draw.len + 0.2 };
-      if (name === 'flourish' && GUN_FLOURISHES[id]) return { ...R, start: () => { vm.draw = 1; vm.start('show', GUN_FLOURISHES[id], 0); }, len: GUN_FLOURISHES[id].len + 0.2 };
       if (name === 'look') return { ...R, start: () => vm.inspect(), len: g.look.len + 0.2 };
       if (name === 'shot') { let fired = false; return { ...R, start: () => { fired = false; }, step: (t) => { if (!fired && t >= 0.02) { fired = true; vm.onShot(); } }, len: Math.max(0.5, (g.cycle?.len ?? 0) + 0.1) }; }
       if (name === 'cycle' && g.cycle) return { ...R, start: () => vm.onShot(), len: g.cycle.len + 0.1 };
@@ -187,7 +186,7 @@
       // The button held, then clicks further and further apart: a later one takes over from a hand on its way home.
       for (const gap of [AGAIN, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 1]) await go('cuts', { gap }, `, every ${gap} s`);
       for (const n of ['stab', 'kill', 'draw', 'look']) await go(n);
-    } else for (const n of ['reload', 'empty', 'draw', 'look', 'cycle', 'flourish']) await go(n);
+    } else for (const n of ['reload', 'empty', 'draw', 'look', 'cycle']) await go(n);
     return o.join('\n');
   };
 
