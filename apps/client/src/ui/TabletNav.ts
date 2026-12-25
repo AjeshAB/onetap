@@ -30,6 +30,8 @@ window.addEventListener('pointerdown', () => (kbd = false), true);
 window.addEventListener('pointermove', (e) => {
   if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) kbd = false;
 }, true);
+/** The page that redraws itself asks, to put focus back where the player was. */
+export const kbdMode = () => kbd;
 
 export class TabletNav {
   private hovered: Element | null = null;

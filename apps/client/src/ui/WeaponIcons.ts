@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { visualFor } from '../game/WeaponCatalog.ts';
+import { SUPPRESSOR, type AttSlot, type AttachmentSet } from '@blockops/shared';
+import { ATT_VISUALS, attFile, visualFor } from '../game/WeaponCatalog.ts';
+import { mountOptic, mountRail } from '../render/Fittings.ts';
 import { WEAPON_MATERIAL, loadWeaponModel, preloadWeaponFiles } from '../render/WeaponModels.ts';
 import { idle } from '../assets/Preload.ts';
 
@@ -7,6 +9,8 @@ import { idle } from '../assets/Preload.ts';
  * Thumbnails rendered once from the real 3D models with a throwaway renderer and cached:
  *   weaponIcon(id)        side view of a gun (loadout cards)
  *   weaponSilhouette(id)  the same in flat white (HUD, kill feed)
+ *   attachmentIcon(id)    a part on its own (MODIFY)
+ *   weaponPreview(id, …)  a gun with its parts on, big, and where they are in the picture (MODIFY)
  * Renders are queued so only one WebGL context exists at a time.
  */
 const cache = new Map<string, Promise<unknown>>();
@@ -161,14 +165,83 @@ const SILHOUETTE = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const SIL_MIN_SPAN = 0.6;
 const SIL_KNIFE = 0.66;
 
+/** A part on its card. Every gun has a suppressor of its own, and its own finish of the rest. */
+export function attachmentIcon(id: string, gunId: string): Promise<string> {
+  const gun = visualFor(gunId), sup = id === SUPPRESSOR ? gun.suppressor : undefined, file = sup?.file ?? attFile(id, gun);
+  return queued(`a:${id}:${file}`, async () => {
+    const W = 160, H = 100;
+    const r = getRenderer(W, H), scene = lit();
+    const m = sup ? await loadWeaponModel(file, sup.length) : await loadWeaponModel(file, ATT_VISUALS[id]!.length, { native: true });
+    const mesh = new THREE.Mesh(m.geometry, WEAPON_MATERIAL);
+    scene.add(mesh);
+    r.render(scene, frame(mesh, W, H, 1.6));
+    const url = snap(r.domElement);
+    releaseSoon();
+    return url;
+  }, [file]);
+}
+
+export interface WeaponPreview {
+  url: string;
+  /** Where each place for a part is in the picture, 0..1 (x right, y down). */
+  markers: Partial<Record<AttSlot, [number, number]>>;
+}
+/** The pistols are drawn at least this far apart (half the picture, m): a small gun looks small. */
+const PREVIEW_MIN_HALF_W = 0.24;
+
+export function weaponPreview(id: string, att: AttachmentSet): Promise<WeaponPreview> {
+  const v = visualFor(id), { optic, rail } = att, sup = v.suppressor, files = [v.file];
+  if (optic) files.push(attFile(optic, v));
+  if (rail) files.push(attFile(rail, v));
+  if (sup && att.barrel) files.push(sup.file);
+  return queued(`p:${id}:${optic ?? ''}:${att.barrel ?? ''}:${rail ?? ''}`, async () => {
+    const W = 640, H = 270;
+    // (Everything loaded first: another picture may not use the renderer in between, but its context may go meanwhile.)
+    const wm = await loadWeaponModel(v.file, v.length), at: Partial<Record<AttSlot, THREE.Vector3>> = {};
+    const group = new THREE.Group(), mid = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    group.add(new THREE.Mesh(wm.geometry, WEAPON_MATERIAL));
+    const om = v.mounts?.optic, rm = v.mounts?.rail;
+    if (om) {
+      const o = optic ? await mountOptic(optic, v, 1, false) : null;
+      if (o) group.add(o.group);
+      at.optic = o?.window.clone() ?? new THREE.Vector3(om[0], om[1] + 0.03, om[2]);
+    }
+    if (sup) {
+      at.barrel = wm.muzzle.clone();
+      if (att.barrel) {
+        const mesh = new THREE.Mesh((await loadWeaponModel(sup.file, sup.length)).geometry, WEAPON_MATERIAL);
+        mesh.position.set(wm.muzzle.x, wm.muzzle.y, wm.muzzle.z - sup.length / 2 + 0.007);
+        group.add(mesh);
+        at.barrel = mesh.position.clone();
+      }
+    }
+    if (rm) {
+      const part = rail ? await mountRail(rail, v, 1) : null;
+      if (part) group.add(part.group);
+      at.rail = part ? mid(part.group) : new THREE.Vector3(rm.at[0], rm.at[1] - (rm.side === 'under' ? 0.015 : 0), rm.at[2]);
+    }
+    const r = getRenderer(W, H), scene = lit(), cam = frame(group, W, H, 1.08, PREVIEW_MIN_HALF_W);
+    scene.add(group);
+    r.render(scene, cam);
+    const url = await snap(r.domElement);
+    releaseSoon();
+    const markers: WeaponPreview['markers'] = {};
+    for (const [slot, p] of Object.entries(at) as [AttSlot, THREE.Vector3][]) {
+      p.project(cam);
+      markers[slot] = [(p.x + 1) / 2, (1 - p.y) / 2];
+    }
+    return { url, markers };
+  }, files);
+}
+
 /**
- * Renders the silhouettes ahead of time, one per idle moment so the menu stays smooth (docs/design/LOADING.md).
+ * Draws pictures ahead of time, one per idle moment so the menu stays smooth (docs/design/LOADING.md).
  * `pause` is checked between renders: nothing is drawn while it says so (in a match, every frame matters).
  */
-export async function warmSilhouettes(ids: readonly string[], pause: () => boolean = () => false): Promise<void> {
-  for (const id of ids) {
+export async function warmPictures(jobs: readonly (() => Promise<unknown>)[], pause: () => boolean = () => false): Promise<void> {
+  for (const job of jobs) {
     while (pause()) await new Promise((r) => setTimeout(r, 1000));
     await idle(300);
-    await weaponSilhouette(id).catch(() => null);
+    await job().catch(() => null);
   }
 }
