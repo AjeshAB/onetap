@@ -1,0 +1,72 @@
+# Builds the Docker image, checks that it runs, and puts it in GitHub Packages: ghcr.io/<owner>/onetap
+#   every push to main → latest;  a tag vX.Y.Z → X.Y.Z too
+name: Docker image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build it for this computer
+        uses: docker/build-push-action@v7
+        with:
+          load: true
+          tags: onetap:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Does it run?
+        run: |
+          docker run -d --name onetap -p 8080:8080 onetap:test
+          for i in $(seq 30); do curl -fs localhost:8080/gs/__healthcheck && break; sleep 1; done
+          curl -fsS -o /dev/null -w '%{http_code} health\n' localhost:8080/gs/__healthcheck
+          curl -fsS localhost:8080/ | grep -q 'One Tap'
+          docker image ls onetap:test
+          # Stopping has to be quick and clean, and one half dying has to stop the other
+          time docker stop -t 20 onetap
+          docker logs onetap
+          test "$(docker inspect -f '{{.State.ExitCode}}' onetap)" != 137
+          docker start onetap && sleep 5
+          docker exec onetap node -e 'const fs=require("fs");for(const p of fs.readdirSync("/proc"))if(/^\d+$/.test(p)&&fs.readFileSync(`/proc/${p}/cmdline`,"utf8").startsWith("caddy"))process.kill(+p)'
+          timeout 20 docker wait onetap
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/onetap
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha
+      - name: Publish (Intel/AMD and ARM)
+        uses: docker/build-push-action@v7
+        with:
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha

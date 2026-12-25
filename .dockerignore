@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!LICENSE
+!CREDITS.md
+!apps/client
+!apps/server
+!packages/shared
+!docker
+**/node_modules
+**/dist
+**/.env*
+**/.DS_Store

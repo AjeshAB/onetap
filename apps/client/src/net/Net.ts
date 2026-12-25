@@ -33,7 +33,7 @@ import {
 } from '@blockops/shared';
 
 /**
- * Game server URL: VITE_SERVER_URL, else —
+ * Game server URL: VITE_SERVER_URL (a path such as `/gs` = on the page's own address, as in the Dockerfile), else —
  *  - page on a default port (80/443, i.e. opened through a public tunnel): same origin under `/gs`,
  *    which the Vite dev/preview server proxies to the game server (vite.config.ts). One URL, one tunnel.
  *  - otherwise (localhost / LAN): same host as the page on the game server's port —
@@ -41,7 +41,7 @@ import {
  */
 export function serverUrl(): string {
   const env = import.meta.env.VITE_SERVER_URL as string | undefined;
-  if (env) return env;
+  if (env) return env.startsWith('/') ? location.origin + env : env;
   if (location.port === '') return `${location.origin}/gs`;
   // (VITE_SERVER_PORT: a second dev server beside the usual one, for a branch being tried out)
   const port = import.meta.env.VITE_SERVER_PORT ?? (import.meta.env.DEV ? DEV_PORT : DEFAULT_PORT);

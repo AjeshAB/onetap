@@ -54,6 +54,26 @@ npm run tunnel       # public https URL for :5173 (Cloudflare quick tunnel) so o
 
 Open **http://localhost:5174** in **Chrome**. On a local network, others open the `LAN: play at …` address the server prints.
 
+### Hosting with Docker
+
+Everything in one container on one port:
+
+```bash
+docker run -d --name onetap --restart unless-stopped -p 8080:8080 ghcr.io/ajeshab/onetap
+```
+
+Then open **http://localhost:8080**. To build it yourself: `docker build -t onetap .`
+
+On a server with a domain, let it fetch its own HTTPS certificate. Replays and copying invites work best over HTTPS:
+
+```bash
+docker run -d --name onetap --restart unless-stopped -p 80:80 -p 443:443 \
+  -e SITE_ADDRESS=play.example.com -v onetap-data:/data ghcr.io/ajeshab/onetap
+```
+
+- Hosts that choose the port themselves (Render, Railway, Fly.io) can set `PORT`. The host has to allow WebSockets.
+- Run **one** container: matches live in its memory, so a restart ends them and two copies wouldn't see each other's rooms.
+
 ### Controls
 
 | Move | | Fight | | Game | |
