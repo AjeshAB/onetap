@@ -211,7 +211,7 @@ Shift sprint (ours) is ≈1.35× on top. Implemented for the M3 loadout (`speedM
 - **Snipers:** a clear round glass with a hair-thin cross, the world around it dimmed (owner, 2026-12-25, after a picture of a Roblox one-shot game;
   [ADR-0005](../adr/0005-scope-rendering.md)).
 - **No 4× / 6× scopes** on rifles (owner: 1–2× only).
-- **The 2× is for rifles only** (owner, 2026-12-23: "Thats kinda my balancing rule"). SMGs, shotguns and pistols: 1×.
+- **The 2× was for rifles only** (owner, 2026-12-23). One Tap has no rifles, and since 2026-12-25 its pistols take it (owner).
 - **Three sights, not eight** (owner's audit, 2026-12-23): "They should look like they belong", "All guns dont have to support all sights", "A few
   varieties is good enough". Box Reflex, Tall Reflex, Holo Square and Prism 2× were as wide as the guns or stood on legs, so they went. The Micro Dot
   and the Combat 2× are our own models (`render/Sights.ts`), in the R4's colours on every gun ("no deep blacks / high contrasty colors"); on the KV-47 and the BX the 2× is 20% smaller
@@ -227,17 +227,18 @@ Back since 2026-12-25 (owner; [ADR-0017](../adr/0017-attachments-return.md)). Th
 | Gun | Sight | Suppressor | Laser or light |
 |---|---|---|---|
 | Longbow, Sparrow | own scope | none | Red Laser, Blue Laser, Flashlight, Compact Light |
-| Service, Whisper, G-18 | Micro Dot | yes | Red Laser, Blue Laser, Compact Light |
-| Hand Cannon, Sixer | Micro Dot | none | Red Laser, Blue Laser, Compact Light |
+| Service, Whisper, G-18 | Micro Dot, Combat 2× | yes | Red Laser, Blue Laser, Compact Light |
+| Hand Cannon, Sixer | Micro Dot, Combat 2× | none | Red Laser, Blue Laser, Compact Light |
 
 - **MODIFY** on the LOADOUT tab: click a gun. SWAP (or `F`) picks another one. Each gun remembers its own parts.
 - **Suppressor:** quiet (nobody hears it past 40 m, bots past 25 m), no flash, a fainter tracer. Damage 32 → 28 (Service), 34 → 30 (Whisper), 25 → 22 (G-18). Only the
   Whisper gets more accurate too. A headshot still kills.
 - **Laser:** shots without aiming spread 20% less while it is on. Everyone sees the beam; it ends at the first wall or player. **Lights and the Micro Dot** change no numbers.
+- **Combat 2×** (owner, 2026-12-25: a zoom scope for the pistols): 2× inside the glass, the view around it as with the Micro Dot. Aiming in is 10% slower.
 - **When a change counts:** a sight at once; a suppressor, laser or light within 10 s of spawning if you haven't fired, otherwise with your next life.
 - **`T`** switches the laser or light. It starts on.
 - **A laser never leaves its gun:** yours starts on the line from your eye through the part you see, 0.9 m out, but at most half the way to a wall (`game/Rails.ts`).
-- **Micro Dot:** seven shapes in four colours, only you see them.
+- **Reticles** of both sights: seven shapes in four colours, only you see them.
 - **Looks:** the parts take the gun's own colours; suppressors stay black.
 
 ## Mouse sensitivity (owner, 2026-12-25)

@@ -106,6 +106,7 @@ const NONE_LABEL: Record<AttSlot, string> = { optic: 'Iron sights', barrel: 'Non
 /** What a part is for, in a line. */
 const NOTE: Record<AttachmentDef['kind'], () => string> = {
   dot: () => 'A clear view and a dot where you aim',
+  scope: () => 'Zooms in 2× inside the glass. Aiming in is 10% slower',
   suppressor: () => 'Quiet shots, no flash, a fainter tracer',
   laser: () => `Tighter without aiming. Everyone sees the beam. ${kbd('light', 'span')} switches it`,
   light: () => `Everyone sees it. ${kbd('light', 'span')} switches it`,

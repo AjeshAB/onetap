@@ -12,9 +12,11 @@ export interface AttachmentDef {
   id: string;
   name: string;
   slot: AttSlot;
-  kind: 'dot' | 'suppressor' | 'laser' | 'light';
+  kind: 'dot' | 'scope' | 'suppressor' | 'laser' | 'light';
   /** Optics: FOV multiplier while aiming (replaces the gun's own adsFov). */
   adsFov?: number;
+  /** Optics: how fast the gun comes up, times this. */
+  adsSpeedMul?: number;
   /** Lasers: spread without aiming × this (fades out as you aim in), and the beam's colour. */
   hipSpreadMul?: number;
   beam?: number;
@@ -25,6 +27,8 @@ export const SUPPRESSOR = 'suppressor';
 
 export const ATTACHMENTS: Readonly<Record<string, AttachmentDef>> = {
   'reddot-b': { id: 'reddot-b', name: 'Micro Dot', slot: 'optic', kind: 'dot', adsFov: 0.72 },
+  // (the 2x is inside the glass, on your screen only; the view around it zooms like the Micro Dot's)
+  'magnified-b': { id: 'magnified-b', name: 'Combat 2×', slot: 'optic', kind: 'scope', adsFov: 0.72, adsSpeedMul: 0.9 },
   [SUPPRESSOR]: { id: SUPPRESSOR, name: 'Suppressor', slot: 'barrel', kind: 'suppressor' },
   'laser-a': { id: 'laser-a', name: 'Red Laser', slot: 'rail', kind: 'laser', hipSpreadMul: 0.8, beam: 0xff3b2f },
   'laser-b': { id: 'laser-b', name: 'Blue Laser', slot: 'rail', kind: 'laser', hipSpreadMul: 0.8, beam: 0x3d8bff },
@@ -34,7 +38,7 @@ export const ATTACHMENTS: Readonly<Record<string, AttachmentDef>> = {
 
 export const SNIPER_SLOTS = { rail: ['laser-a', 'laser-b', 'flashlight-a', 'flashlight-b'] };
 /** Sidearms (owner, 2026-12-12: the full-size Flashlight is too big for a pistol). */
-export const SIDEARM_SLOTS = { optic: ['reddot-b'], rail: ['laser-a', 'laser-b', 'flashlight-b'] };
+export const SIDEARM_SLOTS = { optic: ['reddot-b', 'magnified-b'], rail: ['laser-a', 'laser-b', 'flashlight-b'] };
 export const QUIET_SIDEARM_SLOTS = { ...SIDEARM_SLOTS, barrel: [SUPPRESSOR] };
 
 export const railIs = (id: string | undefined, kind: 'light' | 'laser') => !!id && ATTACHMENTS[id]?.kind === kind;
