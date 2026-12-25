@@ -1301,9 +1301,11 @@ export class Game implements Stage {
       } else if (!board) this.boardT = 0;
       if (this.input.tapped('chat')) this.openChat(s);
       // Spectating: the arrow keys watch the next / previous player (owner, 2026-12-23: not clicks, a watcher keeps their
-      // mouse). (Consumed always, so an old press never switches later.)
-      const next = this.input.consumePressed('ArrowRight'), prev = this.input.consumePressed('ArrowLeft');
-      if ((next || prev) && this.specOn) this.specCycle(s, next ? 1 : -1);
+      // mouse). Playing, they may be your keys.
+      if (this.specOn) {
+        const next = this.input.consumePressed('ArrowRight'), prev = this.input.consumePressed('ArrowLeft');
+        if (next || prev) this.specCycle(s, next ? 1 : -1);
+      }
       if (this.specOn && this.input.consumePressed('Space')) this.specFp = !this.specFp; // first person / bodycam
       const wheel = this.input.consumeWheel();
       if (!this.frozen(s)) {
@@ -1658,7 +1660,7 @@ export class Game implements Stage {
       this.specSnap = true;
       remotes.setWatching(true); // the jitter buffer (RemotePlayers.WATCH)
       this.specRetry = 0;
-      this.input.consumePressed('Space'); // (a Space from before mustn't flip the view)
+      for (const k of ['Space', 'ArrowLeft', 'ArrowRight']) this.input.consumePressed(k); // (from before: they mustn't flip the view or switch)
       this.hud.hideDeathCard();
       remotes.setHighlight(0);
       if (this.scoped) {

@@ -43,8 +43,12 @@ test('nonsense in the save: the defaults', () => {
   for (const bad of [undefined, null, 7, 'x', [], {}]) assert.deepEqual(cleanBinds(bad), d);
 });
 test('bad codes go, a key cleared on purpose stays cleared', () => {
-  assert.deepEqual(cleanBinds({ jump: ['Escape', 5] }).jump, ['', '']);
+  assert.deepEqual(cleanBinds({ jump: ['Escape', 'KeyP'] }).jump, ['', 'KeyP']);
   assert.deepEqual(cleanBinds({ fire: ['', ''] }).fire, ['', '']);
+});
+test('a damaged entry with nothing usable left gets its defaults', () => {
+  assert.deepEqual(cleanBinds({ fire: ['Foo', null] }).fire, ['Mouse0', '']);
+  assert.deepEqual(cleanBinds({ crouch: ['Escape', 5], jump: ['KeyC', ''] }).crouch, ['', 'ControlLeft']); // (only those still free)
 });
 test('no key does two things after loading', () => {
   const dup = cleanBinds({ jump: ['KeyP', ''], chat: ['KeyP', ''] });
@@ -64,6 +68,35 @@ test('by what is printed on it, where the browser knows', () => {
   const azerty = new Map([['KeyW', 'z']]);
   assert.equal(keyLabel('KeyW', azerty), 'Z');
   assert.equal(keyLabel('Space', azerty), 'SPACE');
+});
+
+// Input, on a page that isn't there: the listeners it adds, called by hand.
+const on: Record<string, (e: object) => void> = {};
+const page = { addEventListener: (type: string, f: (e: object) => void) => (on[type] = f), pointerLockElement: null };
+Object.assign(globalThis, { window: page, document: page });
+const { Input } = await import('../apps/client/src/input/Input.ts');
+const press = (type: string, e: object) => {
+  let prevented = false;
+  on[type]!({ ...e, preventDefault: () => (prevented = true) });
+  return prevented;
+};
+
+test('a key without a name does nothing', () => {
+  const input = new Input({} as HTMLCanvasElement);
+  input.locked = true;
+  press('keydown', { code: '' });
+  assert.ok(!input.fire && !input.held('jump') && !input.tapped('primary'));
+  press('keydown', { code: 'Space' });
+  assert.ok(input.held('jump') && input.tapped('jump') && !input.tapped('jump'));
+});
+test('a side button that is one of your keys never goes back a page', () => {
+  const input = new Input({} as HTMLCanvasElement);
+  input.setBinds(rebind(d, 'loadout', 0, 'Mouse3').binds);
+  input.locked = true;
+  assert.ok(press('mousedown', { button: 3 }));
+  input.locked = false; // (the tablet took the mouse back before the button came up)
+  assert.ok(press('mouseup', { button: 3 }) && press('mousedown', { button: 3 }));
+  assert.ok(!press('mouseup', { button: 4 }), 'the other one stays the browser\'s');
 });
 
 console.log(fails ? `${fails} FAILED` : 'all PASS');

@@ -72,7 +72,8 @@ export function rebind(b: Binds, a: Action, slot: 0 | 1, code: string): { binds:
   return { binds, lost };
 }
 
-/** Saved binds, made safe: bad codes go, no key is there twice, and an action the save doesn't know gets its defaults still free. */
+/** Saved binds, made safe: bad codes go and no key is there twice. An action the save doesn't know, or with nothing usable
+ * left (cleared on purpose is fine), gets its defaults still free. */
 export function cleanBinds(raw: unknown): Binds {
   const saved = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const used = new Set<string>();
@@ -84,7 +85,7 @@ export function cleanBinds(raw: unknown): Binds {
   const binds = {} as Record<Action, Keys>;
   for (const { id } of ACTIONS) {
     const v = saved[id];
-    if (Array.isArray(v)) binds[id] = [take(v[0]), take(v[1])];
+    if (Array.isArray(v) && ((v[0] === '' && v[1] === '') || v.some((c) => typeof c === 'string' && bindable(c)))) binds[id] = [take(v[0]), take(v[1])];
   }
   for (const { id, keys } of ACTIONS) binds[id] ??= [take(keys[0]), take(keys[1])];
   return binds;

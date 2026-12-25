@@ -1,3 +1,4 @@
+import { kbd } from './keyHints.ts';
 import { mapVariants, pickIcons } from './MapPicker.ts';
 import { boardHead, boardKey, boardTable, type BoardData } from './Scoreboard.ts';
 import type { ResultsTablet } from './ResultsTablet.ts';
@@ -196,8 +197,14 @@ export class LoadoutPanel {
           e.stopImmediatePropagation();
           return;
         }
-        const loadoutKey = this.host.isLoadoutKey(e.code) && !(this.open && TABLET_KEYS.has(e.code));
         const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+        // Held down: once is enough (it would open and close, or switch tabs on Q or E).
+        if (e.repeat && !typing && this.host.isLoadoutKey(e.code)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        const loadoutKey = this.host.isLoadoutKey(e.code) && !(this.open && TABLET_KEYS.has(e.code));
         if (this.open && !typing && this.tab === 'loadout' && this.onLoadoutKey(e)) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -230,6 +237,7 @@ export class LoadoutPanel {
         }
         if (loadoutKey && !typing && (this.open || this.host.enabled())) {
           e.preventDefault();
+          if (!this.open) e.stopImmediatePropagation(); // (Q or E would go on to switch the tab it just opened)
           this.toggle();
         } else if (e.code === 'Escape' && this.open) {
           // Esc's home is the MATCH tab (owner): from any other tab or sub-screen, Esc goes there; on MATCH it
@@ -240,9 +248,11 @@ export class LoadoutPanel {
       },
       true,
     );
-    // A loadout key on the mouse: only while the game has the mouse, so clicks on the tablet are just clicks.
+    // A loadout key on the mouse opens it while the game has the mouse. Closing it again is for the side buttons: the
+    // others are clicks on the tablet.
     document.addEventListener('mousedown', (e) => {
-      if (document.pointerLockElement && !this.open && this.host.isLoadoutKey(`Mouse${e.button}`) && this.host.enabled()) this.toggle();
+      if (!this.host.isLoadoutKey(`Mouse${e.button}`) || document.activeElement instanceof HTMLInputElement) return;
+      if (this.open ? e.button > 2 : document.pointerLockElement && this.host.enabled()) this.toggle();
     });
   }
 
@@ -734,7 +744,7 @@ export class LoadoutPanel {
     const ttk = document.createElement('div');
     ttk.className = 'tab-ttk';
     const slash = Math.ceil(100 / meleeDamage(k.slash.damage, 'chest', k.armorRatio));
-    ttk.innerHTML = `<span title="Slashes to kill (LMB)">${ICON.body}<b>${slash}</b><small>LMB</small></span><span title="Stabs to kill (RMB)">${ICON.body}<b>1</b><small>RMB</small></span>`;
+    ttk.innerHTML = `<span title="Slashes to kill">${ICON.body}<b>${slash}</b><small>${kbd('fire', 'span')}</small></span><span title="Stabs to kill">${ICON.body}<b>1</b><small>${kbd('aim', 'span')}</small></span>`;
     d.append(ttk);
     d.insertAdjacentHTML('beforeend', `<div class="tab-rule">${ICON.damage}<span>A STAB KILLS</span></div>`);
   }

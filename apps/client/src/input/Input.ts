@@ -41,12 +41,12 @@ export class Input {
       this.mouseDY += e.movementY;
     });
     document.addEventListener('mousedown', (e) => {
+      this.keepPage(e);
       if (!this.locked) return;
-      if (e.button > 2) e.preventDefault(); // (the side buttons: the browser's back and forward)
       if (!this.typing) this.press(`Mouse${e.button}`);
     });
     document.addEventListener('mouseup', (e) => {
-      if (this.locked && e.button > 2) e.preventDefault();
+      this.keepPage(e);
       this.release(`Mouse${e.button}`);
     });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -182,7 +182,13 @@ export class Input {
     return one || two;
   }
 
+  /** The side buttons are the browser's back and forward: not in a game, and not when one is your key (it may just have freed the mouse). */
+  private keepPage(e: MouseEvent) {
+    if (e.button > 2 && (this.locked || this.bound.has(`Mouse${e.button}`))) e.preventDefault();
+  }
+
   private press(code: string) {
+    if (!code) return; // (a key the browser has no name for; '' is an empty slot)
     if (!this.keys.has(code)) this.pressed.add(code);
     this.keys.add(code);
     this.syncButtons();

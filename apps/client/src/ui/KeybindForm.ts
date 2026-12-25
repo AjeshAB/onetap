@@ -117,6 +117,7 @@ export class KeybindForm {
     if (this.root.offsetParent === null || (e.button === 0 && !this.waiting.btn.contains(e.target as Node))) return this.wait(null);
     eat(e);
     this.tookButton = e.button;
+    if (e.button === 0 && e.detail > 1) return; // (a double click only wanted to start)
     if (bindable(`Mouse${e.button}`)) this.take(`Mouse${e.button}`);
   }
 
