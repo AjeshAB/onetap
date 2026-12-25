@@ -34,13 +34,17 @@ export function captureScene(renderer: THREE.WebGLRenderer) {
   renderer.copyFramebufferToTexture(sceneTex);
 }
 
-/** The eyepiece at the scope's magnification. `rear` = the bounds of its glass (gun space). */
-export function scopeLensMaterial(zoom: number, rear: THREE.Box3): THREE.ShaderMaterial {
+/**
+ * The eyepiece at the scope's magnification. `rear` = the bounds of its glass (gun space). `sight`: a scope you aim through all the time
+ * (the Combat 2x): its glass has its own shape, and it bends more, by how far you look from the aim point.
+ */
+export function scopeLensMaterial(zoom: number, rear: THREE.Box3, sight = false): THREE.ShaderMaterial {
   const half = rear.getSize(new THREE.Vector3()).multiplyScalar(0.5);
   return new THREE.ShaderMaterial({
     uniforms: {
       ...shared,
       uZoom: { value: zoom },
+      uSight: { value: sight ? 1 : 0 },
       uCenter: { value: rear.getCenter(new THREE.Vector3()) },
       uHalf: { value: new THREE.Vector2(Math.max(half.x, 1e-4), Math.max(half.y, 1e-4)) },
     },
@@ -55,7 +59,7 @@ export function scopeLensMaterial(zoom: number, rear: THREE.Box3): THREE.ShaderM
     fragmentShader: /* glsl */ `
       uniform sampler2D tScene;
       uniform vec2 uRes;
-      uniform float uZoom;
+      uniform float uZoom, uSight;
       varying vec2 vLocal;
       void main() {
         // The baked glass is a rectangle on the eyepiece face: keep only the octagon inside it, matching the low-poly
@@ -63,11 +67,12 @@ export function scopeLensMaterial(zoom: number, rear: THREE.Box3): THREE.ShaderM
         const float SECT = 6.2831853 / 8.0;
         float a = atan(vLocal.y, vLocal.x) - (1.5707963 + 0.5 * SECT);
         float m = mod(a + 0.5 * SECT, SECT) - 0.5 * SECT;
-        if (length(vLocal) * cos(m) > cos(0.5 * SECT)) discard;
+        if (uSight < 0.5 && length(vLocal) * cos(m) > cos(0.5 * SECT)) discard;
         // Mostly a flat zoom with a hint of curve (owner, 2026-12-13), a little colour fringe and a rim vignette.
-        float r = min(length(vLocal), 1.1);
-        vec2 off = (gl_FragCoord.xy / uRes - 0.5) / uZoom * (1.0 - 0.06 * r * r);
-        vec2 fringe = off * 0.004 * r * r;
+        // (a sight: r = 1 at 26% of the screen's height, however small the glass: owner, "it was just right")
+        float r = uSight > 0.5 ? length(gl_FragCoord.xy - 0.5 * uRes) / (0.26 * uRes.y) : min(length(vLocal), 1.1);
+        vec2 off = (gl_FragCoord.xy / uRes - 0.5) / uZoom * (1.0 - mix(0.06, 0.28, uSight) * r * r);
+        vec2 fringe = off * mix(0.004, 0.012, uSight) * r * r;
         vec3 col = vec3(texture2D(tScene, 0.5 + off + fringe).r, texture2D(tScene, 0.5 + off).g, texture2D(tScene, 0.5 + off - fringe).b);
         col *= 1.0 - 0.6 * smoothstep(0.62, 1.05, r);
         gl_FragColor = vec4(mix(col, col * vec3(0.95, 0.98, 1.0), 0.5), 1.0);

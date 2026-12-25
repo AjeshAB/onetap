@@ -36,9 +36,10 @@ export interface WeaponVisual {
   opticEyeRelief?: number;
 }
 
-/** How a part looks (what it does: @blockops/shared attachments.ts). `length` = its longest side in metres. */
-export const ATT_VISUALS: Readonly<Record<string, { file: string; length: number; eyeRelief: number }>> = {
+/** How a part looks (what it does: @blockops/shared attachments.ts). `length` = its longest side in metres; `zoom`: inside its glass. */
+export const ATT_VISUALS: Readonly<Record<string, { file: string; length: number; eyeRelief: number; zoom?: number }>> = {
   'reddot-b': { file: 'proc:microdot', length: 0.044, eyeRelief: 0.16 },
+  'magnified-b': { file: 'proc:combat2x', length: 0.103, eyeRelief: 0.16, zoom: 2 },
   'laser-a': { file: 'attachments/laser-a', length: 0.085, eyeRelief: 0 },
   'laser-b': { file: 'attachments/laser-b', length: 0.085, eyeRelief: 0 },
   'flashlight-a': { file: 'attachments/flashlight-a', length: 0.13, eyeRelief: 0 },

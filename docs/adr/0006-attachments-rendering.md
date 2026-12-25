@@ -41,6 +41,6 @@ pack (CC0). Three technical questions came up while tuning them with the owner:
 
 ## In One Tap (2026-12-25)
 
-Taken back from BLOCKOPS with [ADR-0017](0017-attachments-return.md). Still true: the lens for the Micro Dot and the scopes' eyepieces, and the light
-of flashlights in the map's shader, now one term with the light of shots (`render/ShotLights.ts`). Gone: the 2× sight and grips. The models came
+Taken back from BLOCKOPS with [ADR-0017](0017-attachments-return.md). Still true: the lens for the Micro Dot, the Combat 2× and the scopes' eyepieces, and the light
+of flashlights in the map's shader, now one term with the light of shots (`render/ShotLights.ts`). The HUD draws the 2×'s reticle too. Gone: grips. The models came
 over finished: `fix-attachments.mjs`, `assets:attachments` and the originals are in BLOCKOPS (branch `one-tap`), not here.

@@ -214,7 +214,7 @@ export function tickWeapon(
   // Bolt snipers drop out of the scope until the next round is chambered (CS AWP/Scout).
   const scopeBlocked = !!g.unscopeOnShot && st.cooldown > 0 && st.lastFire > 0;
   const adsTarget = inp.alt && st.reloading <= 0 && st.draw <= 0 && !scopeBlocked ? 1 : 0;
-  st.ads = scopeBlocked ? 0 : st.ads + (adsTarget - st.ads) * Math.min(1, dt * 14);
+  st.ads = scopeBlocked ? 0 : st.ads + (adsTarget - st.ads) * Math.min(1, dt * 14 * (ATTACHMENTS[st.optic[st.slot]!]?.adsSpeedMul ?? 1));
 
   // Trigger released (CS ItemPostFrame): pistols reset the shot count.
   if (!inp.fire) st.shots = 0;

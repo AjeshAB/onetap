@@ -117,7 +117,7 @@ const FINALE_BURST = 1.9;
 const LOADOUT_GRACE_MS = 10_000;
 const NOTHING_ON: AttachmentSet = {};
 /** The Micro Dot's own reticle. */
-const RED_DOT: ReticleChoice = { shape: 'dot', color: 'red' };
+const RED_DOT: ReticleChoice = { shape: 'dot', color: 'red' }, RED_CHEVRON: ReticleChoice = { shape: 'chevron', color: 'red' };
 /**
  * Spectating (docs/design/SPECTATOR.md): the bodycam over the right shoulder of whoever you watch (owner, 2026-12-17:
  * third person, "an angle like bodycam"). Metres behind their eyes / to their right / above; how fast the view follows
@@ -2426,7 +2426,7 @@ export class Game implements Stage {
 
   /** The reticle you see through a sight. Null: it has none. */
   reticleFor(opticId: string): ReticleChoice | null {
-    return ATTACHMENTS[opticId]?.slot === 'optic' ? (this.settings.reticles[opticId] ?? RED_DOT) : null;
+    return ATTACHMENTS[opticId]?.slot === 'optic' ? (this.settings.reticles[opticId] ?? (ATTACHMENTS[opticId]!.kind === 'scope' ? RED_CHEVRON : RED_DOT)) : null;
   }
   /** MODIFY: another shape or colour (only you see it). */
   pickReticle(opticId: string, r: Partial<ReticleChoice>) {

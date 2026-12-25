@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ATTACHMENTS, railIs } from '@blockops/shared';
 import { ATT_VISUALS, attFile, type WeaponVisual } from '../game/WeaponCatalog.ts';
-import { sightGlassMaterial } from './ScopeLens.ts';
+import { scopeLensMaterial, sightGlassMaterial } from './ScopeLens.ts';
 import { WEAPON_MATERIAL, loadWeaponModel } from './WeaponModels.ts';
 
 /**
@@ -28,11 +28,11 @@ export async function mountOptic(id: string, gun: WeaponVisual, k: number, seeTh
   if (seeThrough) body.layers.set(OPTIC_BODY_LAYER);
   group.add(body);
   const glass = m.glassRear ?? m.box;
-  if (seeThrough && m.glassGeometry) group.add(new THREE.Mesh(m.glassGeometry, sightGlassMaterial(glass)));
+  if (seeThrough && m.glassGeometry) group.add(new THREE.Mesh(m.glassGeometry, v.zoom ? scopeLensMaterial(v.zoom, glass, true) : sightGlassMaterial(glass)));
   group.position.set(mount[0] * k, mount[1] * k - m.box.min.y, mount[2] * k); // (its bottom at the mount)
   const window = glass.getCenter(new THREE.Vector3());
   window.z = glass.max.z;
-  return { group, window: window.add(group.position), eyeRelief: gun.opticEyeRelief ?? v.eyeRelief };
+  return { group, window: window.add(group.position), eyeRelief: (gun.opticEyeRelief ?? v.eyeRelief) * (v.zoom ? 0.7 : 1) }; // (a scope closer: its glass is what you see by)
 }
 
 export interface MountedRail {

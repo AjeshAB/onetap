@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HAND_CANNON_BORE, HAND_CANNON_LENGTH, HAND_CANNON_SIGHT, handCannon } from './HandCannon.ts';
 import { knifeGeometry } from './Knives.ts';
-import { MICRO_DOT_LENGTH, microDot } from './Sights.ts';
+import { COMBAT_2X_LENGTH, MICRO_DOT_LENGTH, combat2x, microDot } from './Sights.ts';
 import type { WeaponModel } from './WeaponModels.ts';
 
 /**
@@ -13,7 +13,8 @@ import type { WeaponModel } from './WeaponModels.ts';
 export type Part = { size: [number, number, number]; pos: [number, number, number]; rotX?: number; color: number };
 
 export function buildProcModel(name: string, length: number, stripGlass = false): WeaponModel {
-  if (name === 'microdot') return sightModel(length, stripGlass);
+  if (name === 'microdot') return sightModel(microDot(), length / MICRO_DOT_LENGTH, length, stripGlass);
+  if (name === 'combat2x') return sightModel(combat2x(), length / COMBAT_2X_LENGTH, length, stripGlass);
   if (name === 'handcannon') {
     const { geometry, parts } = handCannon(), k = length / HAND_CANNON_LENGTH;
     const m = finish(geometry.scale(k, k, k), length);
@@ -23,9 +24,8 @@ export function buildProcModel(name: string, length: number, stripGlass = false)
   return finish(knifeGeometry(name, length), length);
 }
 
-/** The Micro Dot, centred front to back and up and down; with `stripGlass` its window is a surface of its own (the lens). */
-function sightModel(length: number, stripGlass: boolean): WeaponModel {
-  const { geometry: g, glass: [from, count] } = microDot(), k = length / MICRO_DOT_LENGTH;
+/** One of our own sights, centred front to back and up and down; with `stripGlass` its window is a surface of its own (the lens). */
+function sightModel({ geometry: g, glass: [from, count] }: ReturnType<typeof microDot>, k: number, length: number, stripGlass: boolean): WeaponModel {
   g.scale(k, k, k);
   g.computeBoundingBox();
   const c = g.boundingBox!.getCenter(new THREE.Vector3());

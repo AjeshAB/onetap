@@ -4,7 +4,7 @@
  */
 import {
   DEFAULT_LOADOUT, G18, HANDCANNON, LONGBOW, SERVICE, SIXER, SPARROW, WHISPER, cleanAttachments, createWeaponState, currentSpread, effectiveGun, makeLoadout, modsFor,
-  oneTapKills, sameMods, type GunDef,
+  oneTapKills, sameMods, shotRng, tickWeapon, type GunDef,
 } from '@blockops/shared';
 import { cleanReticles } from '../apps/client/src/render/Reticles.ts';
 import { loadSettings } from '../apps/client/src/ui/settings.ts';
@@ -18,8 +18,8 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 const fits = (g: GunDef) => [g.slots?.optic, g.slots?.barrel, g.slots?.rail].map((l) => (l ?? []).join()).join(' | ');
 for (const g of [LONGBOW, SPARROW]) check(fits(g) === ' |  | laser-a,laser-b,flashlight-a,flashlight-b', `${g.name}: rail only`);
-for (const g of [SERVICE, WHISPER, G18]) check(fits(g) === 'reddot-b | suppressor | laser-a,laser-b,flashlight-b', `${g.name}: all three`);
-for (const g of [HANDCANNON, SIXER]) check(fits(g) === 'reddot-b |  | laser-a,laser-b,flashlight-b', `${g.name}: no suppressor`);
+for (const g of [SERVICE, WHISPER, G18]) check(fits(g) === 'reddot-b,magnified-b | suppressor | laser-a,laser-b,flashlight-b', `${g.name}: all three`);
+for (const g of [HANDCANNON, SIXER]) check(fits(g) === 'reddot-b,magnified-b |  | laser-a,laser-b,flashlight-b', `${g.name}: no suppressor`);
 
 check([SERVICE, WHISPER, G18].map((g) => effectiveGun(g, true).damage).join() === '28,30,22', 'suppressed damage');
 check(effectiveGun(SERVICE, false) === SERVICE && effectiveGun(SERVICE, true) === effectiveGun(SERVICE, true), 'the suppressed gun is made once');
@@ -39,6 +39,14 @@ check(spread(LONGBOW, { rail: 'laser-a', ads: 1 }) === spread(LONGBOW, { ads: 1 
 check(spread(SIXER, { rail: 'flashlight-b', ads: 0 }) === spread(SIXER, { ads: 0 }), 'a light changes nothing');
 check(spread(WHISPER, { suppressed: true, ads: 0 }) < spread(WHISPER, { ads: 0 }), 'the Whisper gets more accurate');
 check(spread(SERVICE, { suppressed: true, ads: 0 }) === spread(SERVICE, { ads: 0 }), 'the Service does not');
+
+/** How far the gun is up after a third of a second of aiming. */
+const aimed = (optic: string) => {
+  const guns = [SERVICE], st = createWeaponState(guns, { suppressed: [false], optic: [optic], rail: [''] });
+  for (let i = 0; i < 20; i++) tickWeapon(guns, st, { fire: false, alt: true, reload: false, toggleMode: false, slot: 0 }, { speed: 0, grounded: true, crouched: false }, 1 / 60, (k) => shotRng(1, i, k));
+  return st.ads;
+};
+check(aimed('reddot-b') === aimed('') && aimed('magnified-b') < aimed('') && near(Math.log(1 - 14 / 60 * 0.9) * 20, Math.log(1 - aimed('magnified-b'))), 'the 2x scope: aiming in is 10% slower, the Micro Dot costs nothing');
 
 const junk = [null, 7, 'x', [], { kv47: { rail: 'laser-a' } }, { longbow: null }, { butterfly: { rail: 'laser-a' } }, { longbow: { optic: 'reddot-b', rail: ['laser-a'] } }, JSON.parse('{"__proto__":{"rail":"laser-a"}}'), { constructor: { rail: 'laser-a' } }];
 for (const j of junk) check(Object.values(cleanAttachments(j)).every((a) => !Object.keys(a).length), `junk: ${JSON.stringify(j)}`);
