@@ -64,12 +64,20 @@ docker run -d --name onetap --restart unless-stopped -p 8080:8080 ghcr.io/ajesha
 
 Then open **http://localhost:8080**. To build it yourself: `docker build -t onetap .`
 
-On a server with a domain, let it fetch its own HTTPS certificate. Replays and copying invites work best over HTTPS:
+**On your own domain with Cloudflare** (nginx in the container serves the game, Cloudflare gives it HTTPS, and your server needs no open ports):
+
+1. In the Cloudflare dashboard, create a **Tunnel** and copy its token.
+2. Give the tunnel a public hostname, such as `play.example.com`, with the service `http://onetap:8080`.
+3. On the server, next to [docker-compose.yml](docker-compose.yml):
 
 ```bash
-docker run -d --name onetap --restart unless-stopped -p 80:80 -p 443:443 \
-  -e SITE_ADDRESS=play.example.com -v onetap-data:/data ghcr.io/ajeshab/onetap
+echo "TUNNEL_TOKEN=your-token" > .env
+docker compose up -d
 ```
+
+Keep the token to yourself; git ignores `.env`.
+
+Good to know:
 
 - Hosts that choose the port themselves (Render, Railway, Fly.io) can set `PORT`. The host has to allow WebSockets.
 - Run **one** container: matches live in its memory, so a restart ends them and two copies wouldn't see each other's rooms.

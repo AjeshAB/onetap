@@ -1,0 +1,16 @@
+# The game behind a Cloudflare Tunnel: https on your own domain, no open ports. See "Hosting with Docker" in README.md.
+#   TUNNEL_TOKEN=... in a file called .env beside this one, then: docker compose up -d
+services:
+  onetap:
+    image: ghcr.io/ajeshab/onetap:latest
+    build: .
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?put the token of your Cloudflare Tunnel in .env}
+    restart: unless-stopped
+    depends_on:
+      - onetap

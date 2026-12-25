@@ -40,13 +40,15 @@ jobs:
           for i in $(seq 30); do curl -fs localhost:8080/gs/__healthcheck && break; sleep 1; done
           curl -fsS -o /dev/null -w '%{http_code} health\n' localhost:8080/gs/__healthcheck
           curl -fsS localhost:8080/ | grep -q 'One Tap'
+          # A WebSocket gets through to the game server
+          docker exec onetap node -e 'const w=new WebSocket("ws://127.0.0.1:8080/gs/");const t=setTimeout(()=>process.exit(1),5000);w.onopen=()=>{console.log("websocket ok");process.exit(0)};w.onerror=()=>process.exit(1)'
           docker image ls onetap:test
           # Stopping has to be quick and clean, and one half dying has to stop the other
           time docker stop -t 20 onetap
           docker logs onetap
           test "$(docker inspect -f '{{.State.ExitCode}}' onetap)" != 137
           docker start onetap && sleep 5
-          docker exec onetap node -e 'const fs=require("fs");for(const p of fs.readdirSync("/proc"))if(/^\d+$/.test(p)&&fs.readFileSync(`/proc/${p}/cmdline`,"utf8").startsWith("caddy"))process.kill(+p)'
+          docker exec onetap node -e 'const fs=require("fs");for(const p of fs.readdirSync("/proc"))if(/^\d+$/.test(p)&&fs.readFileSync(`/proc/${p}/cmdline`,"utf8").startsWith("nginx: master"))process.kill(+p)'
           timeout 20 docker wait onetap
 
       - uses: docker/login-action@v4

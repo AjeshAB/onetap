@@ -1,4 +1,4 @@
-# One Tap in one container on one port: Caddy serves the page and passes /gs on to the game server beside it.
+# One Tap in one container on one port: nginx serves the page and passes /gs on to the game server beside it.
 #   docker build -t onetap . && docker run -p 8080:8080 onetap      (more in README.md, "Hosting with Docker")
 # The page (the same for every processor, so it's built on the builder's own)
 FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS client
@@ -31,18 +31,15 @@ RUN npm ci --omit=dev --workspace=@blockops/server --workspace=@blockops/shared 
 
 FROM node:24-bookworm-slim
 WORKDIR /app
-ENV NODE_ENV=production XDG_DATA_HOME=/data XDG_CONFIG_HOME=/data/config
-COPY --from=caddy:2 /usr/bin/caddy /usr/local/bin/caddy
+ENV NODE_ENV=production
+RUN apt-get update && apt-get install -y --no-install-recommends nginx-light && rm -rf /var/lib/apt/lists/*
 COPY --from=server /app ./
 COPY tsconfig.base.json LICENSE CREDITS.md ./
 COPY packages/shared packages/shared
 COPY apps/server apps/server
 COPY --from=client /app/apps/client/dist public
-COPY docker/Caddyfile docker/start.sh docker/
-RUN mkdir -p /data/config && chown -R node:node /data
+COPY docker/nginx.conf docker/start.sh docker/
 USER node
-# Certificates, when SITE_ADDRESS is a domain
-VOLUME /data
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
   CMD ["node", "-e", "fetch('http://127.0.0.1:2567/__healthcheck').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
