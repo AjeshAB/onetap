@@ -1,4 +1,5 @@
 import { DEFAULT_LOADOUT, SKIN_PRESETS, oneTapLoadout, type LoadoutIds } from '@blockops/shared';
+import { cleanBinds, defaultBinds, type Binds } from '../input/keybinds.ts';
 import { DEFAULT_SENSITIVITY, SENS_SCALE, migrateSensitivity } from './sensitivity.ts';
 
 export type Quality = 'auto' | 'high' | 'medium' | 'low';
@@ -23,6 +24,8 @@ export interface Settings {
   recordReplays: boolean;
   /** Your uploaded skins (newest first, at most MAX_UPLOADS): canonical 64 × 64 PNG as a data URL. */
   skinUploads: SkinUpload[];
+  /** Your keys (input/keybinds.ts). */
+  binds: Binds;
 }
 
 export type SkinSetting = { kind: 'preset'; id: string } | { kind: 'upload'; index: number };
@@ -48,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   skin: { kind: 'preset', id: SKIN_PRESETS[0] },
   recordReplays: false,
   skinUploads: [],
+  binds: defaultBinds(),
 };
 
 export function loadSettings(): Settings {
@@ -58,6 +62,7 @@ export function loadSettings(): Settings {
       const s = { ...DEFAULT_SETTINGS, ...saved, sensitivity: migrateSensitivity(saved), sensScale: SENS_SCALE } as Settings;
       s.loadout = oneTapLoadout(saved.oneTapLoadout ?? s.loadout); // (from when the game had other modes: One Tap's own)
       for (const gone of ['oneTapLoadout', 'nades', 'attachments', 'reticles']) delete (s as unknown as Record<string, unknown>)[gone];
+      s.binds = cleanBinds(saved.binds);
       if (!Array.isArray(s.skinUploads)) s.skinUploads = [];
       s.skinUploads = s.skinUploads
         .filter((u) => u && typeof u.png === 'string' && u.png.startsWith('data:image/png;base64,'))
