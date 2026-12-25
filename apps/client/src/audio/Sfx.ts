@@ -51,7 +51,7 @@ const SWINGS: Record<string, readonly [GunTake, number, number, number]> = {
 /** Hands on guns and knives (GunFoley.ts): well under your own shots, well over your steps. */
 const HAND_GAIN = 0.75;
 /** The gun's own action under its shot: a rattle of steel you feel more than hear. */
-const CYCLE_GAIN = 0.22;
+const CYCLE_GAIN = 0.22, CYCLE_SUPPRESSED = 0.4;
 
 /** Water (scripts/water-takes.py): recorded too, CC0, in /audio/water/. */
 const TAKES = (name: string, n: number) => Array.from({ length: n }, (_, i) => `water/${name}_${i}`);
@@ -63,8 +63,8 @@ const WADE_URL = '/audio/water/wading.mp3', WADE_LOOP = [0.2, 30.2] as const;
 
 /** Gunfire is this much louder than everything else. */
 const GUN_GAIN = 1.7;
-/** Right by a club's speakers, other people's sounds lose this much (dB): see musicNoise. */
-const DROWNED = 21;
+/** Right by a club's speakers, other people's sounds (and their suppressed shots) lose this much (dB): see musicNoise. */
+const DROWNED = 21, DROWNED_SUPPRESSED = 45;
 /** Behind a whole building a sound loses this much (dB) and everything above this (Hz); a thin wall is about half of it. */
 const WALL_LOSS = 7, WALL_CUT = 750;
 /** The same (Hz) while a club's music plays: its bass hides just what a wall leaves of a shot, so walls let more through there. */
@@ -514,22 +514,29 @@ export class Sfx {
   }
 
   /** My own shot (centred). `gun` = weapon id (each has its own voice). */
-  shot(gun: string) {
+  shot(gun: string, suppressed = false) {
     if (!this.ok) return;
     // Its own action under the bang: the slide going home.
-    this.guns!.hand(gun, 'cycle', this.near!, CYCLE_GAIN, 0.035);
-    this.shots!.fire(gun, GUN_GAIN * dbGain(-8 * this.noiseHere ** 2), this.near!, false);
+    this.guns!.hand(gun, 'cycle', this.near!, suppressed ? CYCLE_SUPPRESSED : CYCLE_GAIN, 0.035);
+    this.shots!.fire(gun, suppressed, GUN_GAIN * dbGain(-(suppressed ? 18 : 8) * this.noiseHere ** 2), this.near!, false);
   }
 
   /** Another player's shot at a world position: panned + distance falloff + air muffling. */
-  shotAt(x: number, y: number, z: number, dist: number, gun: string) {
-    const carries = CARRIES[gun];
+  shotAt(x: number, y: number, z: number, dist: number, gun: string, suppressed = false) {
+    if (suppressed && dist > 40) return; // (it doesn't carry far)
+    const carries = suppressed ? undefined : CARRIES[gun];
     if (!this.ok || this.overBudget(dist > 30 && !carries)) return;
-    const under = this.covered(x, y, z);
-    if (dist < 30 && this.noiseHere < 0.5) this.duckMusic(0.7, 0.15);
+    let under = this.covered(x, y, z);
+    if (suppressed) {
+      // The music and the shot reach you by the same way, so one that drowns where it is fired is drowned everywhere.
+      const far = Math.min(1, dist / 10);
+      under = DROWNED_SUPPRESSED * Math.max(this.noiseHere * (0.3 + 0.7 * far), this.musicNoise(x, y, z) * far);
+      under += 20 * Math.max(0, (dist - 22) / 18) ** 2; // the last of it fades out
+      if (under > 40) return;
+    } else if (dist < 30 && this.noiseHere < 0.5) this.duckMusic(0.7, 0.15);
     const [near, air] = carries ?? [10, 70];
     const at = this.spatial(x, y, z, Math.min(1, dist / air), near, 0.8, under);
-    this.shots!.fire(gun, GUN_GAIN, at, true);
+    this.shots!.fire(gun, suppressed, GUN_GAIN, at, true);
   }
 
   /** A gain stage in front of `dest` (for sounds that must stand out). */
@@ -606,6 +613,11 @@ export class Sfx {
   /** The trigger on an empty gun (or a switch on it). */
   dry(weapon = '') {
     if (this.ok) this.guns!.hand(weapon, 'dry', this.near!, HAND_GAIN);
+  }
+
+  /** Screwing a suppressor on, clicking a laser onto a rail. */
+  attach() {
+    if (this.ok) this.guns!.play('screw', this.near!, HAND_GAIN);
   }
 
   jump() {

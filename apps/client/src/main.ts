@@ -641,7 +641,7 @@ function friendlyError(err: unknown): string {
   return msg;
 }
 
-const joinOpts = () => ({ playerName: playerName(), loadout: game.settings.loadout });
+const joinOpts = () => ({ playerName: playerName(), loadout: game.settings.loadout, att: game.settings.attachments });
 const playHost: PlayHost = {
   rooms: () => [...lobby.rooms.values()],
   connected: () => lobby.connected,

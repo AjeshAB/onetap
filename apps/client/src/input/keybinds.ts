@@ -5,7 +5,7 @@
  */
 export type Action =
   | 'forward' | 'back' | 'left' | 'right' | 'jump' | 'sprint' | 'crouch'
-  | 'fire' | 'aim' | 'aimToggle' | 'primary' | 'secondary' | 'melee' | 'lastWeapon' | 'fireMode' | 'inspect'
+  | 'fire' | 'aim' | 'aimToggle' | 'primary' | 'secondary' | 'melee' | 'lastWeapon' | 'fireMode' | 'light' | 'inspect'
   | 'scoreboard' | 'loadout' | 'chat';
 export type Keys = readonly [string, string];
 export type Binds = Record<Action, Keys>;
@@ -33,6 +33,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'melee', group: 'FIGHT', label: 'Knife', keys: ['Digit3', ''] },
   { id: 'lastWeapon', group: 'FIGHT', label: 'Last weapon', keys: ['KeyQ', ''] },
   { id: 'fireMode', group: 'FIGHT', label: 'Fire mode', keys: ['KeyV', ''] },
+  { id: 'light', group: 'FIGHT', label: 'Laser / light', keys: ['KeyT', ''] },
   { id: 'inspect', group: 'FIGHT', label: 'Show off / ready up', keys: ['KeyF', ''] },
   { id: 'scoreboard', group: 'GAME', label: 'Scoreboard', keys: ['Tab', ''] },
   { id: 'loadout', group: 'GAME', label: 'Loadout', keys: ['KeyB', ''] },

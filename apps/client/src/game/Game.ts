@@ -3,7 +3,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import {
   BOT_WORDS, CHEAT_GUNS, COMBAT, ClubDj, FIRE_MODES, KICKED_CODE, MAPS, NOT_PEOPLE_ONLY, ONETAP, PLAYER, SAFFRON, SLOT, SLOT_COUNT, SPEC_F,
   SPEED_RANGE, TICK_DT, WEAPONS, applyTuning, commandsFor, encodeInput, findCommand, findGun, initPhysics, isMelee, mapAt, mapById, mapVariantId, noCheats,
-  oneTapLoadout, oneTapMap, parseCommand, punchRad, speedMulOf,
+  ATTACHMENTS, SUPPRESSOR, cleanAttachments, makeLoadout, modsFor, oneTapLoadout, oneTapMap, parseCommand, sameMods, punchRad, speedMulOf,
+  type AttSlot, type AttachmentSet, type GunAttachments, type WeaponMods,
   type AckMsg, type CheatFlags, type DamageMsg, type DeathMsg, type HitMsg, type KillcamMsg, type LoadoutIds, type MapDef, type MatchMsg, type MigrateMsg,
   type MoveInput, type RosterEntry, type ShotMsg, type SnapshotMsg, type SpawnMsg, type SpecStateMsg, type WeaponInput,
 } from '@blockops/shared';
@@ -25,6 +26,8 @@ import { runJobs, type Job, type Progress } from '../assets/Preload.ts';
 import { createSky } from '../render/Sky.ts';
 import { Acoustics } from '../audio/Acoustics.ts';
 import { MenuMusic } from '../audio/MenuMusic.ts';
+import type { Fitted } from '../render/Fittings.ts';
+import type { ReticleChoice } from '../render/Reticles.ts';
 import { STEP, Viewmodel } from '../render/Viewmodel.ts';
 import { Effects } from '../render/Effects.ts';
 import { kickOf } from '../render/GunMoves.ts';
@@ -111,6 +114,9 @@ const FINALE_BURST = 1.9;
 
 /** Loadout changes apply immediately within this window after spawning, if you haven't fired (server: LOADOUT_GRACE_TICKS). */
 const LOADOUT_GRACE_MS = 10_000;
+const NOTHING_ON: AttachmentSet = {};
+/** The Micro Dot's own reticle. */
+const RED_DOT: ReticleChoice = { shape: 'dot', color: 'red' };
 /**
  * Spectating (docs/design/SPECTATOR.md): the bodycam over the right shoulder of whoever you watch (owner, 2026-12-17:
  * third person, "an angle like bodycam"). Metres behind their eyes / to their right / above; how fast the view follows
@@ -180,6 +186,8 @@ export class Game implements Stage {
   private scoped = false;
   /** Loadout slot the player wants (0 = primary, 1 = secondary, 2 = melee). */
   private wantSlot = 0;
+  /** Your laser or light is switched on (T). */
+  private railOn = true;
   /** Z = toggle aim (trackpad players can't hold right-click). Cleared on weapon switch, death, pause. */
   private aimToggle = false;
   /** Skin texture whose head is on the health bar (redrawn when it changes). */
@@ -694,7 +702,7 @@ export class Game implements Stage {
     this.scene.add(enableShotLights(targets.group, { ...FL_CHARACTERS, club: !!this.map.club, water: !!this.map.water }));
     physics.step();
     const weapon = new Weapon(physics);
-    weapon.setLoadout(this.settings.loadout);
+    weapon.setLoadout(this.settings.loadout, this.chosen(this.settings.loadout));
     this.s = { kind: 'practice', physics, player, weapon, targets, net: null, remotes: null, pending: [], seq: 0, alive: true, hp: COMBAT.maxHp, death: null, lastKiller: 0, kills: [], maxHp: COMBAT.maxHp, spawnedAt: performance.now(), firedSinceSpawn: false };
     this.score = 0;
     this.mapId = mapById(mapId).id;
@@ -723,7 +731,7 @@ export class Game implements Stage {
     remotes.myId = welcome.id;
     player.spawn(welcome.spawn.x, welcome.spawn.y, welcome.spawn.z, welcome.spawn.yaw);
     const weapon = new Weapon(physics);
-    weapon.setLoadout(welcome.spawn.loadout);
+    weapon.setLoadout(welcome.spawn.loadout, welcome.spawn.mods);
     const maxHp = welcome.spawn.maxHp;
     const s: Session = { kind: 'online', physics, player, weapon, targets: null, net, remotes, pending: [], seq: 0, alive: true, hp: maxHp, death: null, lastKiller: 0, kills: [], maxHp, spawnedAt: performance.now(), firedSinceSpawn: false };
     this.s = s;
@@ -809,7 +817,7 @@ export class Game implements Stage {
       s.hp = m.maxHp;
       s.spawnedAt = performance.now();
       s.firedSinceSpawn = false;
-      s.weapon.setLoadout(m.loadout);
+      s.weapon.setLoadout(m.loadout, m.mods);
       this.selectSlot(this.wantSlot, true);
       this.hud.setHealth(m.maxHp, m.maxHp);
       this.hud.hideDeathCard();
@@ -864,7 +872,7 @@ export class Game implements Stage {
     net.onLoadout = (ids: LoadoutIds) => {
       // The server swapped our weapons right away (just spawned, not fired yet, or /give).
       const before = [...s.weapon.loadoutIds];
-      s.weapon.setLoadout(ids);
+      s.weapon.setLoadout(ids, this.replay ? undefined : this.chosen(ids)); // ('mods' is right behind it)
       let slot = this.wantSlot;
       if (performance.now() - this.giveAt < 3000) {
         // /give: the new gun straight into your hands.
@@ -873,6 +881,13 @@ export class Game implements Stage {
         this.applyCheats(s);
       } else this.hud.flashToast('LOADOUT UPDATED');
       this.selectSlot(slot, true);
+    };
+    net.onMods = (mods) => {
+      const own = this.specOwn?.weapon ?? s.weapon, before = own.st;
+      const suppressed = !!before.suppressed[own.slot], rail = before.rail[own.slot] ?? '';
+      own.setMods(mods);
+      if (own === s.weapon) this.partsChanged(s, suppressed, rail);
+      this.onLoadoutChanged();
     };
     net.onClosed = (code: number) => {
       if (this.s === s) {
@@ -1451,7 +1466,10 @@ export class Game implements Stage {
         s.weapon.currentSpread({ speed: p.horizontalSpeed, grounded: p.move.grounded, crouched: p.move.crouched, steadyAir: true }),
         this.camera.fov,
         s.weapon.ads > 0.6,
+        this.viewmodel.hasOptic,
       );
+      const optic = s.weapon.st.optic[s.weapon.slot];
+      this.hud.setReticle(optic && this.viewmodel.hasOptic && s.weapon.ads > 0.85 ? this.reticleFor(optic) : null);
       if (s.net) {
         this.hud.setPing(s.net.pingMs, s.net.roster.size);
         const m = s.net.match;
@@ -1821,11 +1839,11 @@ export class Game implements Stage {
     remotes.hideBodyOf = this.specId;
     const w = s.weapon, st = w.st, slot = a[8], flags = a[11];
     // Their kit: from the roster, rebuilt when it changes.
-    const key = e.loadout.join();
+    const key = e.mods ? `${e.loadout} ${e.mods.suppressed} ${e.mods.optic} ${e.mods.rail}` : e.loadout.join();
     let reselect = false;
     if (key !== this.specKitKey) {
       this.specKitKey = key;
-      w.setLoadout(e.loadout);
+      w.setLoadout(e.loadout, e.mods);
       reselect = true;
     }
     st.mags[slot] = a[9];
@@ -1837,6 +1855,7 @@ export class Game implements Stage {
     st.punchPitch = v.punchPitch;
     st.punchYaw = v.punchYaw;
     st.slot = slot;
+    st.railOn = (flags & SPEC_F.RAIL_ON) !== 0;
     if (slot !== this.specSlot || reselect) {
       this.specSlot = slot;
       this.selectSlot(slot, true); // their gun on screen (with its draw)
@@ -1888,27 +1907,27 @@ export class Game implements Stage {
 
   /** A shot by the player we watch in first person: from the gun on screen, with its sound up close. */
   private specShot(s: Session, m: ShotMsg) {
-    const end = new THREE.Vector3(m[3], m[4], m[5]), id = s.weapon.def.id;
+    const end = new THREE.Vector3(m[3], m[4], m[5]), id = s.weapon.def.id, quiet = s.weapon.suppressed;
     const muzzle = this.muzzleWorld();
-    this.effects.tracer(muzzle, end, true);
+    this.effects.tracer(muzzle, end, true, quiet);
     this.bulletHits(s, this.shotFrom.set(m[0], m[1], m[2]), end, m[6], m[7], m[8], id);
     this.viewmodel.onShot();
     this.ownShot(s);
-    this.muzzleLight(muzzle, id);
-    this.sfx.shot(id);
+    this.muzzleLight(muzzle, id, quiet);
+    this.sfx.shot(id, quiet);
   }
 
-  /** A shot lights up what's around it for a moment, a big gun more and further. */
-  private muzzleLight(at: THREE.Vector3, gun: string) {
+  /** A shot lights up what's around it for a moment, a big gun more and further (suppressed: barely). */
+  private muzzleLight(at: THREE.Vector3, gun: string, quiet: boolean) {
     const k = flashLight(gun);
-    pointLights.flash(at.x, at.y, at.z, MUZZLE_COLOR, 3.2 * k, 5.5 + 3.5 * k, 0.07);
+    pointLights.flash(at.x, at.y, at.z, MUZZLE_COLOR, quiet ? 0.5 : 3.2 * k, quiet ? 4 : 5.5 + 3.5 * k, 0.07);
   }
 
   /** What one shot of the gun in your hands does to the picture, and the smoke it leaves. */
   private ownShot(s: Session) {
     const { weapon } = s, k = kickOf(weapon.def.id);
     this.punch = Math.min(0.02, this.punch + 0.006);
-    this.joltView(k * (1 - weapon.ads * 0.5));
+    this.joltView(k * (weapon.suppressed ? 0.7 : 1) * (1 - weapon.ads * 0.5));
     this.barrel = Math.min(12, this.barrel + 1);
     this.smokeIn = 0.14;
     if (k > 0.5 && weapon.ads < 0.3) this.smokeN = k > 0.8 ? 4 : 2;
@@ -2050,7 +2069,8 @@ export class Game implements Stage {
   private fovMul(s: Session): number {
     const scope = this.weaponDef.scope;
     if (scope && this.scoped) return scope.zoom;
-    return 1 - s.weapon.ads * (1 - (s.weapon.gun?.adsFov ?? 1));
+    const optic = s.weapon.st.optic[this.wantSlot]; // (a sight has a zoom of its own)
+    return 1 - s.weapon.ads * (1 - ((optic ? ATTACHMENTS[optic]?.adsFov : s.weapon.gun?.adsFov) ?? 1));
   }
 
   /** Switch to a loadout slot (0 primary, 1 secondary, 2 melee): viewmodel + HUD; the sim switches via the input. */
@@ -2059,7 +2079,7 @@ export class Game implements Stage {
     this.wantSlot = slot;
     const s = this.s;
     const id = s ? s.weapon.loadout[slot]!.id : 'longbow';
-    this.vmReady = this.viewmodel.setWeapon(visualFor(id));
+    this.vmReady = this.viewmodel.setWeapon(visualFor(id), s ? this.partsIn(s, slot) : undefined);
     if (s) this.hud.setLoadout(s.weapon.loadout);
     this.hud.setSlot(slot, !silent);
     if (!silent) this.sfx.aim(true, id); // (the draw has its own sounds)
@@ -2279,7 +2299,7 @@ export class Game implements Stage {
         const slot = gun.class === 'pistol' ? 1 : 0;
         const ids: LoadoutIds = [...s.weapon.loadoutIds];
         ids[slot] = gun.id;
-        s.weapon.setLoadout(ids);
+        s.weapon.setLoadout(ids, this.chosen(ids));
         this.applyCheats(s);
         this.wantSlot = slot;
         this.selectSlot(slot, true);
@@ -2321,12 +2341,65 @@ export class Game implements Stage {
     const s = this.s;
     if (!s) return;
     if (s.kind === 'practice') {
-      s.weapon.setLoadout(ids);
+      s.weapon.setLoadout(ids, this.chosen(ids));
       this.selectSlot(this.wantSlot, true);
     } else s.net?.sendLoadout(ids);
     this.onLoadoutChanged();
   }
 
+  /** What you've put on a gun. */
+  attachmentsFor(gunId: string): AttachmentSet {
+    return this.settings.attachments[gunId] ?? NOTHING_ON;
+  }
+  /** What your choices put on these guns. */
+  private chosen(ids: LoadoutIds): WeaponMods {
+    return modsFor(makeLoadout(ids), this.settings.attachments);
+  }
+
+  /**
+   * MODIFY: a part on a gun (null: off). Saved; a sight goes on at once, the rest online when the server says (MatchRoom
+   * 'attach': now if you've just spawned, or with your next life).
+   */
+  pickAttachment(gunId: string, slot: AttSlot, id: string | null) {
+    const att: GunAttachments = { ...this.settings.attachments, [gunId]: { ...this.attachmentsFor(gunId), [slot]: id ?? undefined } };
+    this.settings.attachments = cleanAttachments(att);
+    const s = this.s;
+    if (s && !this.replay) {
+      const own = this.specOwn?.weapon ?? s.weapon, want = modsFor(own.loadout, this.settings.attachments);
+      const suppressed = own.suppressed, rail = own.st.rail[own.slot] ?? '';
+      if (s.kind === 'practice') own.setMods(want);
+      else own.setMods({ suppressed: own.st.suppressed, optic: want.optic, rail: own.st.rail });
+      if (own === s.weapon) this.partsChanged(s, suppressed, rail);
+      s.net?.sendAttach(this.settings.attachments);
+    }
+    this.onLoadoutChanged();
+  }
+
+  /** The gun you want in your hands, with what's on it now; heard and said if a part you had to screw on changed. */
+  private partsChanged(s: Session, wasSuppressed: boolean, wasRail: string) {
+    this.viewmodel.setParts(this.partsIn(s, this.wantSlot));
+    const { suppressed } = s.weapon, rail = s.weapon.st.rail[s.weapon.slot] ?? '';
+    if (suppressed === wasSuppressed && rail === wasRail) return;
+    this.sfx.attach();
+    if (suppressed !== wasSuppressed) this.hud.flashToast(`${ATTACHMENTS[SUPPRESSOR]!.name} ${suppressed ? 'on' : 'off'}`.toUpperCase());
+    else this.hud.flashToast(`${ATTACHMENTS[rail || wasRail]!.name} ${rail ? 'on' : 'off'}`.toUpperCase());
+  }
+  private partsIn(s: Session, slot: number): Fitted {
+    const { st } = s.weapon;
+    return { optic: st.optic[slot] ?? '', rail: st.rail[slot] ?? '', suppressed: !!st.suppressed[slot] };
+  }
+
+  /** The reticle you see through a sight. Null: it has none. */
+  reticleFor(opticId: string): ReticleChoice | null {
+    return ATTACHMENTS[opticId]?.slot === 'optic' ? (this.settings.reticles[opticId] ?? RED_DOT) : null;
+  }
+  /** MODIFY: another shape or colour (only you see it). */
+  pickReticle(opticId: string, r: Partial<ReticleChoice>) {
+    const cur = this.reticleFor(opticId);
+    if (!cur) return;
+    this.settings.reticles = { ...this.settings.reticles, [opticId]: { ...cur, ...r } };
+    this.onLoadoutChanged();
+  }
 
   /** Health per player here (room setting online, 100 in practice). */
   get roomMaxHp(): number {
@@ -2338,8 +2411,8 @@ export class Game implements Stage {
   loadoutState(): 'ready' | 'pending' | 'equipping' {
     const s = this.s;
     if (!s || s.kind === 'practice') return 'ready';
-    const mine = this.settings.loadout;
-    if (s.weapon.loadoutIds.every((id, i) => id === mine[i])) return 'ready';
+    const mine = this.settings.loadout, own = this.specOwn?.weapon ?? s.weapon;
+    if (own.loadoutIds.every((id, i) => id === mine[i]) && sameMods(own.st, this.chosen(mine))) return 'ready';
     const canNow = s.alive && !s.firedSinceSpawn && performance.now() - s.spawnedAt < LOADOUT_GRACE_MS;
     return canNow ? 'equipping' : 'pending';
   }
@@ -2380,7 +2453,12 @@ export class Game implements Stage {
         s.net.sendWarmupStart();
       }
     } else this.warmHoldAt = 0;
+    if (inp.tapped('light') && live && s.weapon.st.rail[s.weapon.slot]) {
+      this.railOn = !this.railOn;
+      this.sfx.dry(); // click
+    }
     const wInput: WeaponInput = {
+      railOn: this.railOn,
       fire: live && inp.fire,
       alt: live && aim,
       reload: false, // (nothing to reload)
@@ -2416,6 +2494,7 @@ export class Game implements Stage {
           reload: wInput.reload,
           toggleMode: wInput.toggleMode,
           slot: wInput.slot,
+          railOn: wInput.railOn,
           renderTick: s.remotes?.renderTick ?? 0,
         }),
       );
@@ -2476,10 +2555,10 @@ export class Game implements Stage {
       if (!shot.melee) {
         const muzzle = this.muzzleWorld(), id = s.weapon.def.id;
         this.viewmodel.onShot();
-        this.sfx.shot(id);
+        this.sfx.shot(id, s.weapon.suppressed);
         this.ownShot(s);
-        this.muzzleLight(muzzle, id);
-        this.effects.tracer(muzzle, shot.end, true);
+        this.muzzleLight(muzzle, id, s.weapon.suppressed);
+        this.effects.tracer(muzzle, shot.end, true, s.weapon.suppressed);
       }
       if (s.kind === 'practice' && !shot.melee) {
         this.prac.shots++;
@@ -2622,7 +2701,7 @@ export class Game implements Stage {
     this.bulletHits(s, this.shotFrom.set(m[0], m[1], m[2]), end, m[6], m[7], m[8], s.remotes.weaponOf(shooterId));
     // Positional: panned toward the shooter, quieter and duller with distance.
     const at = from ?? start;
-    this.muzzleLight(start, s.remotes.weaponOf(shooterId));
+    this.muzzleLight(start, s.remotes.weaponOf(shooterId), false);
     this.sfx.shotAt(at.x, at.y + 1.4, at.z, this.camera.position.distanceTo(at), s.remotes.weaponOf(shooterId));
   }
 

@@ -1,5 +1,6 @@
-import { DEFAULT_LOADOUT, SKIN_PRESETS, oneTapLoadout, type LoadoutIds } from '@blockops/shared';
+import { DEFAULT_LOADOUT, SKIN_PRESETS, cleanAttachments, oneTapLoadout, type GunAttachments, type LoadoutIds } from '@blockops/shared';
 import { cleanBinds, defaultBinds, type Binds } from '../input/keybinds.ts';
+import { cleanReticles, type ReticleChoice } from '../render/Reticles.ts';
 import { DEFAULT_SENSITIVITY, SENS_SCALE, migrateSensitivity } from './sensitivity.ts';
 
 export type Quality = 'auto' | 'high' | 'medium' | 'low';
@@ -18,6 +19,10 @@ export interface Settings {
   playerName: string;
   /** Chosen [primary, secondary, melee] (remembered between matches). */
   loadout: LoadoutIds;
+  /** What you've put on each gun, by gun id (docs/design/WEAPONS.md, Attachments). */
+  attachments: GunAttachments;
+  /** The reticle you chose for a sight, by its id (none: a red dot). */
+  reticles: Record<string, ReticleChoice>;
   /** What you wear (docs/design/CHARACTERS.md): one of our skins, or one of your uploads. */
   skin: SkinSetting;
   /** Write down the matches you play, to watch again (docs/design/REPLAYS.md). Off until you ask for it. */
@@ -48,6 +53,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showStats: false,
   playerName: '',
   loadout: [...DEFAULT_LOADOUT],
+  attachments: {},
+  reticles: {},
   skin: { kind: 'preset', id: SKIN_PRESETS[0] },
   recordReplays: false,
   skinUploads: [],
@@ -61,7 +68,9 @@ export function loadSettings(): Settings {
       const saved = JSON.parse(raw) as Partial<Settings> & { oneTapLoadout?: LoadoutIds };
       const s = { ...DEFAULT_SETTINGS, ...saved, sensitivity: migrateSensitivity(saved), sensScale: SENS_SCALE } as Settings;
       s.loadout = oneTapLoadout(saved.oneTapLoadout ?? s.loadout); // (from when the game had other modes: One Tap's own)
-      for (const gone of ['oneTapLoadout', 'nades', 'attachments', 'reticles']) delete (s as unknown as Record<string, unknown>)[gone];
+      for (const gone of ['oneTapLoadout', 'nades']) delete (s as unknown as Record<string, unknown>)[gone];
+      s.attachments = cleanAttachments(saved.attachments);
+      s.reticles = cleanReticles(saved.reticles);
       s.binds = cleanBinds(saved.binds);
       if (!Array.isArray(s.skinUploads)) s.skinUploads = [];
       s.skinUploads = s.skinUploads

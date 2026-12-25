@@ -6,6 +6,8 @@ import {
   DEFAULT_LOADOUT, G18, HANDCANNON, LONGBOW, SERVICE, SIXER, SPARROW, WHISPER, cleanAttachments, createWeaponState, currentSpread, effectiveGun, makeLoadout, modsFor,
   oneTapKills, sameMods, type GunDef,
 } from '@blockops/shared';
+import { cleanReticles } from '../apps/client/src/render/Reticles.ts';
+import { loadSettings } from '../apps/client/src/ui/settings.ts';
 
 let fails = 0;
 const check = (ok: boolean, what: string) => {
@@ -45,6 +47,18 @@ check(JSON.stringify(cleanAttachments({ service: { optic: 'holo-b', rail: 'laser
 const mods = modsFor(makeLoadout(['sparrow', 'g18', 'tanto']), { sparrow: { rail: 'flashlight-a' }, longbow: { rail: 'laser-a' }, g18: { barrel: 'suppressor', optic: 'reddot-b' } });
 check(JSON.stringify(mods) === '{"suppressed":[false,true,false],"optic":["","reddot-b",""],"rail":["flashlight-a","",""]}', 'each gun gets its own parts');
 check(sameMods(mods, structuredClone(mods)) && !sameMods(mods, { ...mods, optic: ['', '', ''] }), 'telling two sets apart');
+
+check(JSON.stringify(cleanReticles({ 'reddot-b': { shape: 'star', color: 'red' } })) === '{}', 'a reticle there is no such shape of');
+check(JSON.stringify(cleanReticles({ 'reddot-b': { shape: 'cross', color: 'green', x: 1 }, 'holo-b': { shape: 'dot', color: 'red' } })) === '{"reddot-b":{"shape":"cross","color":"green"}}', 'reticles: the good ones stay');
+
+const saved = { attachments: { g18: { optic: 'reddot-b', barrel: 'suppressor' }, kv47: { optic: 'holo-b' } }, reticles: { 'reddot-b': { shape: 'x', color: 'blue' }, junk: 1 } };
+const load = (o: unknown) => {
+  (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => (o === null ? null : JSON.stringify(o)) };
+  const { attachments, reticles } = loadSettings();
+  return JSON.stringify({ attachments, reticles });
+};
+check(load(saved) === '{"attachments":{"g18":{"optic":"reddot-b","barrel":"suppressor"}},"reticles":{"reddot-b":{"shape":"x","color":"blue"}}}', 'saved choices come back, cleaned');
+check(load({}) === '{"attachments":{},"reticles":{}}' && load(null) === load({}) && load({ attachments: 'x', reticles: 5 }) === load({}), 'nothing saved, or damaged: nothing on');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall good');
 process.exit(fails ? 1 : 0);

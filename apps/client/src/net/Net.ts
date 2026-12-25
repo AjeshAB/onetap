@@ -18,7 +18,9 @@ import {
   type SpawnMsg,
   type InputCmd,
   type JoinRoomOptions,
+  type GunAttachments,
   type LoadoutIds,
+  type WeaponMods,
   type MatchMsg,
   type RoomMetadata,
   type CheatFlags,
@@ -183,6 +185,8 @@ export class NetSession {
   onNotice: (text: string) => void = () => {};
   /** The server put a new loadout in our hands right away. */
   onLoadout: (ids: LoadoutIds) => void = () => {};
+  /** What is on the guns in our hands now (after every 'loadout', and when a part we chose is on). */
+  onMods: (m: WeaponMods) => void = () => {};
   /** DEV: full tuning override set from the server (F4 panel). */
   onTune: (overrides: Record<string, number>) => void = () => {};
   /** Latest match state (arrives right after welcome). */
@@ -256,6 +260,7 @@ export class NetSession {
     });
     this.on('notice', (t: string) => this.onNotice(String(t)));
     this.on('loadout', (ids: LoadoutIds) => this.onLoadout(ids));
+    this.on('mods', (m: WeaponMods) => this.onMods(m));
     this.on('tune', (o: Record<string, number>) => this.onTune(o && typeof o === 'object' ? o : {}));
     this.on('pong', (t: number) => {
       const rtt = performance.now() - t;
@@ -422,6 +427,10 @@ export class NetSession {
   /** Choose [primary, secondary, melee]: applied now if just spawned, otherwise on the next respawn. */
   sendLoadout(ids: LoadoutIds) {
     if (!this.closed) this.send('loadout', ids);
+  }
+  /** Everything you've chosen for your guns: a sight goes on now, the rest like a loadout. */
+  sendAttach(att: GunAttachments) {
+    if (!this.closed) this.send('attach', att);
   }
 
   /** What you wear (null = the default outfit). Everyone in the room gets it, including later joiners. */
