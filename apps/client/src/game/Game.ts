@@ -28,6 +28,7 @@ import { Acoustics } from '../audio/Acoustics.ts';
 import { MenuMusic } from '../audio/MenuMusic.ts';
 import type { Fitted } from '../render/Fittings.ts';
 import type { ReticleChoice } from '../render/Reticles.ts';
+import { Rails, type RailView } from './Rails.ts';
 import { STEP, Viewmodel } from '../render/Viewmodel.ts';
 import { Effects } from '../render/Effects.ts';
 import { kickOf } from '../render/GunMoves.ts';
@@ -501,7 +502,7 @@ export class Game implements Stage {
     this.sfx.duckMusic = (k, secs) => this.clubMusic?.duck(k, secs);
     this.sfx.musicNoise = (x, y, z) => this.clubMusic?.noiseAt(x, y, z) ?? 0;
     this.sfx.musicPower = () => this.clubMusic?.on ?? 0;
-    this.scene.add(this.effects.group);
+    this.scene.add(this.effects.group, this.rails.beams.group);
     this.viewmodel = new Viewmodel(sunDir);
     this.viewmodel.onCue = (weapon, kind, gain, within) => this.sfx.handling(weapon, kind, gain, within);
     this.viewmodel.onHush = () => this.sfx.hushHands();
@@ -1404,6 +1405,8 @@ export class Game implements Stage {
       });
     }
 
+    if (s) this.updateRails(s, frameDt);
+    else this.rails.clear();
     if (s) {
       this.sightSounds(s);
       this.barrelSmoke(s, frameDt);
@@ -2059,6 +2062,28 @@ export class Game implements Stage {
     }
   }
 
+  private rails = new Rails();
+  /** Everyone's lasers and lights. */
+  private updateRails(s: Session, dt: number) {
+    const v = (this.railView ??= {} as RailView), st = s.weapon.st, p = s.player;
+    v.world = s.physics.world;
+    v.self = p.colliderHandle;
+    v.camera = this.camera;
+    v.viewmodel = this.viewmodel;
+    // Yours, or (watching in first person) theirs: their body is hidden then.
+    v.held = s.alive || (!!this.specOwn && !s.remotes?.isGone(this.specId));
+    v.on = st.railOn;
+    v.rail = st.rail[s.weapon.slot] ?? '';
+    v.scoped = this.scoped;
+    const at = this.railMe;
+    at.x = p.feet.x; at.y = p.feet.y; at.z = p.feet.z; at.crouched = p.move.crouched;
+    v.me = s.alive ? at : null;
+    v.remotes = s.remotes;
+    this.rails.update(v, dt);
+  }
+  private railView: RailView | null = null;
+  private railMe = { x: 0, y: 0, z: 0, crouched: false };
+
   /** Model/scope info of the weapon in hand. */
   get weaponDef(): WeaponVisual {
     const s = this.s;
@@ -2695,14 +2720,15 @@ export class Game implements Stage {
     const from = s.remotes.positionOf(shooterId);
     if (from) start.set(from.x, from.y + 1.35, from.z).lerp(start, 0.25); // start near their avatar's gun
     s.remotes.onShot(shooterId);
-    // Minimap: whoever fires shows up for a moment (owner).
-    if (shooterId !== s.net?.myId) this.hud.minimap?.ping(shooterId);
-    this.effects.tracer(start, end);
-    this.bulletHits(s, this.shotFrom.set(m[0], m[1], m[2]), end, m[6], m[7], m[8], s.remotes.weaponOf(shooterId));
+    const gun = s.remotes.weaponOf(shooterId), quiet = s.remotes.suppressedOf(shooterId);
+    // Minimap: whoever fires shows up for a moment (owner), unless it's quiet.
+    if (!quiet && shooterId !== s.net?.myId) this.hud.minimap?.ping(shooterId);
+    this.effects.tracer(start, end, false, quiet);
+    this.bulletHits(s, this.shotFrom.set(m[0], m[1], m[2]), end, m[6], m[7], m[8], gun);
     // Positional: panned toward the shooter, quieter and duller with distance.
     const at = from ?? start;
-    this.muzzleLight(start, s.remotes.weaponOf(shooterId), false);
-    this.sfx.shotAt(at.x, at.y + 1.4, at.z, this.camera.position.distanceTo(at), s.remotes.weaponOf(shooterId));
+    this.muzzleLight(start, gun, quiet);
+    this.sfx.shotAt(at.x, at.y + 1.4, at.z, this.camera.position.distanceTo(at), gun, quiet);
   }
 
   /**

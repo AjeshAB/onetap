@@ -3,22 +3,40 @@ import { patchClub } from './ClubShader.ts';
 import { patchWater } from './WaterShader.ts';
 
 /**
- * The light of shots on any map, baked or not: point lights added in the map materials' shaders (onBeforeCompile).
+ * The light of shots and of the lights on people's guns, on any map, baked or not: added in the map materials' shaders (onBeforeCompile).
  * Baked maps use unlit MeshBasicMaterial + lightmap, which three's lights can't touch; lit maps use Lambert/Toon. Every
  * map material gets the same few ALU ops per pixel (owner: "firefights should look like firefights"). No shadows, short
- * range, the brightest MAX_POINTS of the moment (see PointLights). One shared uniform block = no per-frame material work.
+ * range, the brightest MAX_POINTS of the moment (see PointLights) and MAX_LIGHTS lights on guns (game/Rails.ts). One shared uniform block = no per-frame material work.
  */
 export const MAX_POINTS = 6;
+/** Lights on guns: yours and the nearest others'. */
+export const MAX_LIGHTS = 4;
+const RANGE = 24;
 
 const uniforms = {
   /** xyz = position, w = radius (0 = off). */
   uPtPos: { value: Array.from({ length: MAX_POINTS }, () => new THREE.Vector4()) },
   /** Linear colour × intensity. */
   uPtCol: { value: Array.from({ length: MAX_POINTS }, () => new THREE.Vector3()) },
+  uFlPos: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3()) },
+  uFlDir: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3(0, 0, -1)) },
+  /** 0 = off. The ones that are on come first. */
+  uFlPower: { value: new Array<number>(MAX_LIGHTS).fill(0) },
 };
 
 /** The shared uniforms (read-only use: the water's shader lights up in them too). */
 export const shotLightUniforms = uniforms;
+
+/** The light on somebody's gun, number `i` (from 0, without gaps): at `pos`, shining along `dir` (unit). Null: off. */
+export function setFlashlight(i: number, pos: THREE.Vector3 | null, dir?: THREE.Vector3, power = 1) {
+  uniforms.uFlPower.value[i] = pos ? power : 0;
+  if (pos) uniforms.uFlPos.value[i]!.copy(pos);
+  if (dir) uniforms.uFlDir.value[i]!.copy(dir);
+}
+/** Off, from number `from` on. */
+export function clearFlashlights(from = 0) {
+  for (let i = from; i < MAX_LIGHTS; i++) uniforms.uFlPower.value[i] = 0;
+}
 
 // (centroid: never read just outside the face. The club's fog changes at the dance floor's edge, which showed as a dashed line.)
 const VERT_DECL = /* glsl */ `
@@ -41,10 +59,13 @@ centroid varying vec3 vFlPos;
 varying vec3 vFlNrm;
 uniform vec4 uPtPos[${MAX_POINTS}];
 uniform vec3 uPtCol[${MAX_POINTS}];
+uniform vec3 uFlPos[${MAX_LIGHTS}];
+uniform vec3 uFlDir[${MAX_LIGHTS}];
+uniform float uFlPower[${MAX_LIGHTS}];
 vec3 flLight = vec3(0.0); // (what they add up to here: the club's fog is lit by it too)
 vec3 shotLights(vec3 albedo) {
   // (most of the time nothing is lit: then there's nothing to add)
-  if (uPtPos[0].w <= 0.0) return vec3(0.0);
+  if (uPtPos[0].w <= 0.0 && uFlPower[0] <= 0.0) return vec3(0.0);
   vec3 n = normalize(vFlNrm);
   // Soft wrap-around facing, inverse-square-ish falloff to 0 at the radius
   for (int i = 0; i < ${MAX_POINTS}; i++) {
@@ -56,6 +77,17 @@ vec3 shotLights(vec3 albedo) {
     float facing = max(dot(n, L / max(d, 1e-3)), 0.0) * 0.7 + 0.3;
     float fall = (1.0 - smoothstep(r * 0.45, r, d)) / (1.0 + 0.35 * d * d);
     flLight += uPtCol[i] * facing * fall;
+  }
+  for (int i = 0; i < ${MAX_LIGHTS}; i++) {
+    if (uFlPower[i] <= 0.0) break;
+    vec3 L = uFlPos[i] - vFlPos;
+    float d = length(L);
+    if (d >= ${RANGE.toFixed(1)}) continue;
+    L /= max(d, 1e-3);
+    float cone = smoothstep(0.86, 0.97, dot(-L, uFlDir[i])); // (about 30 degrees to its edge, 14 to the bright middle)
+    float facing = max(dot(n, L), 0.0) * 0.8 + 0.2;
+    float fall = (1.0 - smoothstep(${(RANGE * 0.6).toFixed(1)}, ${RANGE.toFixed(1)}, d)) / (1.0 + 0.09 * d * d);
+    flLight += vec3(1.6, 1.5, 1.32) * cone * facing * fall * uFlPower[i];
   }
   return albedo * flLight;
 }
