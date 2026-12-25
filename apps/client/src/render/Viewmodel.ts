@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { WEAPONS, type GunDef } from '@blockops/shared';
 import { WEAPON_MATERIAL, loadWeaponModel } from './WeaponModels.ts';
-import { lensStandIn, scopeLensMaterial, setLensActive } from './ScopeLens.ts';
+import { lensStandIns, scopeLensMaterial, setLensActive } from './ScopeLens.ts';
+import { BARE, Fittings, type Fitted } from './Fittings.ts';
 import type { WeaponVisual } from '../game/WeaponCatalog.ts';
 import { FirstPersonArms } from './character/FirstPersonArms.ts';
 import { Drops } from './Drops.ts';
@@ -220,7 +221,7 @@ export class Viewmodel {
     const knife = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), KNIFE_MATERIAL);
     knife.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72), 3));
     knife.visible = false;
-    this.scene.add(this.camera, lensStandIn(), this.drops.root, knife);
+    this.scene.add(this.camera, ...lensStandIns(), this.drops.root, knife);
 
     this.fill = new THREE.HemisphereLight(0xcfe6ff, 0x5a4a3a, 1.6);
     this.scene.add(this.fill);
@@ -231,6 +232,8 @@ export class Viewmodel {
     // goes would mean new shaders in the middle of a fight).
     this.glow.position.set(-0.2, 0.35, -1);
     this.scene.add(this.glow);
+    // (A sight's housing has a layer of its own: lit all the same.)
+    for (const light of [this.fill, this.key, this.glow]) light.layers.enableAll();
   }
 
   /**
@@ -247,8 +250,9 @@ export class Viewmodel {
    * Show a catalog weapon: swap the mesh, put the muzzle flash on its barrel tip and
    * derive hip/ADS poses from the measured model (front sight / scope height).
    */
-  async setWeapon(v: WeaponVisual) {
+  async setWeapon(v: WeaponVisual, parts: Readonly<Fitted> = BARE) {
     const token = ++this.loadToken;
+    this.want = parts;
     this.loading = true;
     try {
       // Scoped snipers: glass split off so the eyepiece can be a zoomed lens while aiming in (sniperLens below).
@@ -264,7 +268,7 @@ export class Viewmodel {
       this.rig = v.kind === 'knife' ? knifeRig(v.id, v.length, KNIFE_MATERIAL) : null;
       this.model = this.parts?.root ?? this.rig?.root ?? new THREE.Mesh(wm.geometry, WEAPON_MATERIAL);
       this.body.add(this.model);
-      setLensActive(scoped && this.addSniperLens(wm, v.scope!.zoom));
+      this.eyepiece = scoped && this.addSniperLens(wm, v.scope!.zoom);
       this.draw = 1;
       this.visual = v;
       this.arms.setWeapon(v.id, v.kind, wm.box);
@@ -276,8 +280,7 @@ export class Viewmodel {
       this.shotT = 99;
       this.recoil.reset();
 
-      // Muzzle flash just past the barrel tip, the gun's own kind.
-      this.flash.position.set(wm.muzzle.x, wm.muzzle.y, wm.muzzle.z - 0.02);
+      this.muzzle.copy(wm.muzzle);
       this.flash.fit(v.id);
 
       const L = wm.length;
@@ -320,6 +323,9 @@ export class Viewmodel {
       if (v.pose?.hip) this.hip.add(new THREE.Vector3(...v.pose.hip));
       if (v.pose?.ads) this.adsPos.add(new THREE.Vector3(...v.pose.ads));
       if (this.moves) this.setRun();
+      this.ironAds.copy(this.adsPos);
+      this.fit();
+      this.refit();
     } catch (err) {
       if (token === this.loadToken) this.loading = false;
       console.warn('[viewmodel] model failed to load', v.file, err);
@@ -327,6 +333,56 @@ export class Viewmodel {
   }
 
   private visual: WeaponVisual | null = null;
+  /** What should be on the gun, and what is (Fittings.ts). */
+  private want: Readonly<Fitted> = BARE;
+  private fittings = new Fittings(true, () => this.refit());
+  /** The bare gun: where its barrel ends, where it's held to aim, and whether it has a scope to look through. */
+  private muzzle = new THREE.Vector3();
+  private ironAds = new THREE.Vector3();
+  private eyepiece = false;
+
+  /** Change what's on the gun in your hands (one that's still on its way comes with it). */
+  setParts(parts: Readonly<Fitted>) {
+    this.want = parts;
+    if (!this.loading) this.fit();
+  }
+  /** A sight with a reticle of its own is on (the HUD draws it instead of the dot). */
+  get hasOptic(): boolean {
+    return !!this.fittings.optic;
+  }
+
+  private fit() {
+    this.fittings.put(this.visual, 1, this.muzzle, this.want, this.body, this.parts?.spec.act?.slide ? this.parts.act : this.body);
+  }
+  /** Aim through the sight that's on, and flash (if at all) at the end of what's on the barrel. */
+  private refit() {
+    const { optic, suppressor } = this.fittings, w = optic?.window;
+    if (w) this.adsPos.set(-w.x, -w.y, -w.z - optic.eyeRelief);
+    else this.adsPos.copy(this.ironAds);
+    setLensActive(this.eyepiece || !!optic);
+    // Muzzle flash just past the barrel tip, the gun's own kind.
+    this.flash.position.set(this.muzzle.x, this.muzzle.y, this.muzzle.z - (suppressor?.length ?? 0) - 0.02);
+  }
+
+  /**
+   * Your laser or light on the gun as it's drawn, and the way its barrel points, for a beam in the world: `from` counted from the
+   * eye, both along the world's axes. The gun has a camera (and FOV) of its own, so both are stretched to land on the same spot of
+   * the screen through `view`, whatever the hands are doing. False: none on it, or the gun isn't on the screen.
+   */
+  railRay(view: THREE.PerspectiveCamera, from: THREE.Vector3, dir: THREE.Vector3): boolean {
+    const { rail } = this.fittings;
+    if (!rail || !this.root.visible) return false;
+    this.camera.updateMatrixWorld();
+    this.body.updateWorldMatrix(true, false);
+    view.updateMatrixWorld();
+    const own = this.camera.projectionMatrix.elements, theirs = view.projectionMatrix.elements;
+    const kx = own[0]! / theirs[0]!, ky = own[5]! / theirs[5]!;
+    from.copy(rail.emitter).applyMatrix4(this.body.matrixWorld).applyMatrix4(this.camera.matrixWorldInverse);
+    from.set(from.x * kx, from.y * ky, from.z).applyQuaternion(view.quaternion);
+    dir.set(0, 0, -1).transformDirection(this.body.matrixWorld).transformDirection(this.camera.matrixWorldInverse);
+    dir.set(dir.x * kx, dir.y * ky, dir.z).normalize().applyQuaternion(view.quaternion);
+    return true;
+  }
 
   /**
    * Sniper eyepiece (owner, 2026-12-13): the rear scope glass (baked bigger by chunkify-weapons) becomes a lens showing
@@ -447,7 +503,7 @@ export class Viewmodel {
     // Bolts throw the case out when they're worked; everything else does it now.
     if (cycle) this.start('cycle', cycle, 0, cycle.len / (this.gm!.cycleTime ?? 60 / this.gunDef!.rpm));
     else if (port) this.drops.spentCase(port.kind, this.body, port.at, 1 + (o?.ads ?? 0) * 0.8); // (aiming: out of your sight quicker)
-    this.flash.fire();
+    if (!this.fittings.suppressor) this.flash.fire();
   }
 
   private gunDef: GunDef | null = null;

@@ -1,15 +1,16 @@
 // Measures the real game in a headless Chrome (docs/PERFORMANCE.md, "Measuring"). Needs a page and a game server of your own:
 //   apps/server: PORT=2582 npx tsx src/index.ts --dev      apps/client: VITE_SERVER_URL=http://127.0.0.1:2582 npx vite --port 5202 --strictPort
 //
-//   node scripts/perf/perf.mjs match <url> [secs] [--map saffron] [--profile] [--alloc]
+//   node scripts/perf/perf.mjs match <url> [secs] [--map saffron] [--parts] [--profile] [--alloc]
 //                                                  16 of them, bots, in a private room: frame, script, graphics, triangles [median, 99%, most]; which functions take the time or fill the memory
+//                                                  --parts (any of these): something on every gun, theirs and yours
 //   node scripts/perf/perf.mjs long <url> [mins]   the same, a line a minute: does anything creep up?
 //   node scripts/perf/perf.mjs stalls <url> [secs] every frame over 25 ms in a browser that has never run the game, and what changed on the page just before
 //   node scripts/perf/perf.mjs sent <url> [secs]   what goes to the graphics card with every picture
 import { launch, sleep } from './chrome.mjs';
 
 const args = process.argv.slice(2), flag = (n) => args.includes(n) && args.splice(args.indexOf(n), 1).length > 0, value = (n, d) => (args.includes(n) ? args.splice(args.indexOf(n), 2)[1] : d);
-const profile = flag('--profile'), alloc = flag('--alloc'), map = value('--map', 'saffron');
+const profile = flag('--profile'), alloc = flag('--alloc'), parts = flag('--parts'), map = value('--map', 'saffron');
 const [what, url, ...rest] = args;
 const say = (o) => Object.entries(o).forEach(([k, v]) => console.log(k.padEnd(12), Array.isArray(v) ? v.join(' / ') : typeof v === 'object' ? JSON.stringify(v) : v));
 /** Time or bytes by function, its own and with everything it calls, from a profile's tree. */
@@ -23,7 +24,7 @@ const byFunction = (root, own, kids) => {
 const jobs = {
   async match(c) {
     await c.open(url);
-    console.log('joined in', await c.ev(`P.join(${JSON.stringify({ map })})`), 'ms');
+    console.log('joined in', await c.ev(`P.join(${JSON.stringify({ map, parts })})`), 'ms');
     await c.ev('P.play(); 0');
     await sleep(4000);
     if (profile) { await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 200 }); await c.send('Profiler.start'); }
@@ -46,7 +47,7 @@ const jobs = {
   },
   async long(c) {
     await c.open(url, false, 15000);
-    await c.ev(`P.join(${JSON.stringify({ map })})`);
+    await c.ev(`P.join(${JSON.stringify({ map, parts })})`);
     await c.ev('P.play(); 0');
     for (let m = 1; m <= +(rest[0] ?? 10); m++) {
       await c.ev('gc(); 0');
@@ -66,7 +67,7 @@ const jobs = {
       const f = (now) => { if (now - last > 25) L.push([Math.round(now), Math.round(now - last) + ' ms', [...new Set(seen.filter((m) => m[0] > last - 60 && m[0] <= last + 5).map((m) => m[1]))].join('  ')]); last = now; requestAnimationFrame(f); };
       requestAnimationFrame(f);
     })(); 0`);
-    await c.ev(`P.join(${JSON.stringify({ map, god: false })})`); // (you can die: that's when half of them come)
+    await c.ev(`P.join(${JSON.stringify({ map, parts, god: false })})`); // (you can die: that's when half of them come)
     await c.ev('STALLS.push([Math.round(performance.now()), "in the match"]); P.play(); 0');
     await sleep(+(rest[0] ?? 60) * 1000);
     for (const s of await c.ev('STALLS')) console.log(s.join('  '));
@@ -75,7 +76,7 @@ const jobs = {
     await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const S = (window.SENT = { on: false, by: {}, bytes: 0 }), G = WebGL2RenderingContext.prototype;
       for (const f of ['bufferSubData', 'bufferData', 'texSubImage2D', 'texImage2D']) { const own = G[f]; G[f] = function (...a) { if (S.on) { const v = a.find((x) => ArrayBuffer.isView(x)), n = v ? (f === 'bufferSubData' && a[4] ? a[4] * v.BYTES_PER_ELEMENT : v.byteLength) : 0, e = (S.by[f + ' of ' + n] ??= [0, 0]); e[0]++; e[1] += n; S.bytes += n; } return own.apply(this, a); }; } }` });
     await c.open(url);
-    await c.ev(`P.join(${JSON.stringify({ map })})`);
+    await c.ev(`P.join(${JSON.stringify({ map, parts })})`);
     await c.ev('P.play(); P.record(); SENT.on = true; 0');
     await sleep(+(rest[0] ?? 20) * 1000);
     console.log(await c.ev(`(() => { SENT.on = false; const f = blockops.perf.count; return (SENT.bytes / f / 1024).toFixed(1) + ' KB with every picture\\n' + Object.entries(SENT.by).sort((a, b) => b[1][1] - a[1][1]).slice(0, 15).map(([k, [n, b]]) => (b / f / 1024).toFixed(2).padStart(8) + ' KB  ' + (n / f).toFixed(2) + ' x ' + k + ' bytes').join('\\n'); })()`));

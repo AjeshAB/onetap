@@ -9,6 +9,11 @@ One Tap is cut from [BLOCKOPS](https://github.com/Bad-Astronomer/Block-Ops) v1.1
 
 ## Unreleased
 
+- **Modify your guns:** click a gun on the LOADOUT tab. A Micro Dot or a 2× zoom scope and a laser or light for every sidearm, a suppressor for the Service, the
+  Whisper and the G-18, a laser or light for the snipers. Every gun remembers its parts, and everyone in the match sees them.
+- **T** switches your laser or light on and off (change the key in Settings).
+- **New sniper scope:** a clear round glass with a hair-thin cross, and the world around it dimmed instead of black.
+
 ## 1.11.0 (2026-12-25)
 
 - **The game is One Tap now.** New name, and yellow instead of red. Red is left for damage, low health and errors.

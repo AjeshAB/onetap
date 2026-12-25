@@ -17,8 +17,10 @@
   const errors = [];
   addEventListener('error', (e) => errors.push(e.message));
   addEventListener('unhandledrejection', (e) => errors.push(e.reason?.message ?? String(e.reason)));
-  const join = async ({ map = 'saffron', god = true } = {}) => {
-    const t = performance.now(), net = await blockopsLobby.create({ roomName: 'measuring (headless)', maxPlayers: 16, map, playerName: 'Headless', timeLimit: 15, killLimit: 100, maxHp: 100, bots: 'normal', hosted: true, cheats: 'all', loadout: g.settings.loadout });
+  const join = async ({ map = 'saffron', god = true, parts = false } = {}) => {
+    const att = parts ? { longbow: { rail: 'flashlight-a' }, service: { optic: 'magnified-b', barrel: 'suppressor', rail: 'laser-a' } } : {};
+    if (parts) g.settings.attachments = att;
+    const t = performance.now(), net = await blockopsLobby.create({ roomName: 'measuring (headless)', maxPlayers: 16, map, playerName: 'Headless', timeLimit: 15, killLimit: 100, maxHp: 100, bots: 'normal', hosted: true, cheats: 'all', loadout: g.settings.loadout, att, botParts: parts });
     await g.startOnline(net);
     const ms = performance.now() - t;
     inGame();

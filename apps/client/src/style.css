@@ -32,6 +32,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1013; col
 #crosshair .dot { width: 2px; height: 2px; left: -1px; top: -1px; }
 #crosshair.ads i:not(.dot) { opacity: 0; }
 #crosshair.optic i { opacity: 0; }
+/* A sight's reticle, at the aim point while you look through it. */
+#reticle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#reticle svg { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
 
 #hitmarker { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; color: #fff; }
 #hitmarker::before, #hitmarker::after {
@@ -354,10 +357,13 @@ output { font-variant-numeric: tabular-nums; opacity: 0.8; }
 }
 
 /* ---------- Sniper scope overlay (ADR-0005) ---------- */
-#scope { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 0 40vmin, rgba(0, 0, 0, 0.85) 40.4vmin, #000 41.5vmin); }
-#scope i { position: absolute; background: rgba(0, 0, 0, 0.9); }
-#scope .h { left: 50%; top: 50%; width: 80vmin; height: 2px; transform: translate(-50%, -1px); }
-#scope .v { left: 50%; top: 50%; width: 2px; height: 80vmin; transform: translate(-1px, -50%); }
+/* (Owner, 2026-12-25: like Roblox's one-shot games. A clear round glass with a hair-thin cross, and the world around it dimmed, not black.) */
+#scope { --r: 37.5vmin; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, transparent calc(var(--r) - 0.5px), rgba(4, 6, 12, 0.95) var(--r) calc(var(--r) + 1.5px), rgba(6, 9, 18, 0.76) calc(var(--r) + 2.5px)); }
+/* (The faint light edge keeps the lines visible on the night maps.) */
+#scope i { position: absolute; left: 50%; top: 50%; background: rgba(0, 0, 0, 0.92); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.28); }
+#scope .h { width: calc(var(--r) * 2); height: 1px; transform: translateX(-50%); }
+#scope .v { width: 1px; height: calc(var(--r) * 2); transform: translateY(-50%); }
 
 /* ---------- Combat feedback (M3) ---------- */
 #dmg-glow { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease-out; }
@@ -451,7 +457,7 @@ output { font-variant-numeric: tabular-nums; opacity: 0.8; }
 #spec-bar .spec-keys { font-size: 11px; font-weight: 600; color: #cfcfd3; }
 #spec-bar .spec-keys kbd { margin: 0 2px 0 8px; }
 #spec-bar em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; color: var(--gold-300); }
-#hud.spectating #crosshair, #hud.spectating #bottom-left, #hud.spectating #bottom-right, #hud.spectating #bottom-ammo, #hud.spectating #lowhp, #hud.spectating #dmg-glow { display: none; }
+#hud.spectating #crosshair, #hud.spectating #bottom-left, #hud.spectating #bottom-right, #hud.spectating #bottom-ammo, #hud.spectating #lowhp, #hud.spectating #reticle, #hud.spectating #dmg-glow { display: none; }
 @keyframes ggup { from { transform: scale(2.1); } }
 
 /* ---------- Match flow ---------- */
@@ -1443,3 +1449,106 @@ img.icon-in { animation: icon-in 0.18s ease-out; }
 body.pointer-idle, body.pointer-idle * { cursor: none !important; }
 /* Scoreboard, in the warmup: readied up */
 .sb-ready { margin-left: 8px; padding: 1px 5px; border: 1px solid rgba(236, 235, 232, 0.35); border-radius: 3px; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: 0.14em; color: #ecebe8; }
+
+/* MODIFY (LoadoutPanel): the gun big on a lit stage with a marker on every place a part goes, those places as keyed chips,
+   the parts for the one you're on, and what the part under the mouse changes. */
+.tab-custom { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tab-custom[hidden] { display: none !important; }
+.tab-cust-sub { font-size: 11px; color: var(--dim); }
+.tab-swapbtn { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: 4px; background: rgba(245, 197, 24, 0.14);
+  color: var(--acc); font: inherit; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; cursor: pointer; }
+.tab-swapbtn:hover { background: rgba(245, 197, 24, 0.24); }
+.tab-slot:hover .tab-act-mod { background: rgba(245, 197, 24, 0.2); }
+.tab-ret-shapes { display: flex; gap: 5px; flex-wrap: wrap; }
+.tab-ret-shape { width: 40px; height: 40px; padding: 0; border-radius: 5px; border: 2px solid transparent; background: rgba(0, 0, 0, 0.35); cursor: pointer; display: grid; place-items: center; }
+.tab-ret-shape.on { border-color: var(--acc); }
+.tab-ret-shape:hover { background: rgba(255, 255, 255, 0.08); }
+.tab-ret-colors { display: flex; gap: 6px; margin-left: auto; }
+.tab-ret-color { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); background: var(--c); cursor: pointer; padding: 0; }
+.tab-ret-color.on { border-color: #fff; box-shadow: 0 0 0 2px var(--acc); }
+.cz { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; }
+.cz-main { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.cz-stage { flex: 1 1 auto; min-height: 150px; container-type: size; display: grid; place-items: center; padding: 12px 16px; border: 2px solid var(--line); border-radius: 6px;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 48%, #c4c3bf 0%, #9a9995 48%, #5d5e62 100%);
+  background-size: 14px 14px, 14px 14px, auto; box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.25); }
+.cz-frame { position: relative; width: min(100cqw, 100cqh * 64 / 27); aspect-ratio: 64 / 27; }
+.cz-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.28)); }
+.cz-marker { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+  background: rgba(23, 24, 27, 0.88); border: 2px solid #ecebe8; color: #ecebe8; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); transition: transform 0.12s, background 0.12s; }
+.cz-marker i { display: grid; place-items: center; }
+.cz-marker svg { width: 15px; height: 15px; }
+.cz-marker:not(.fitted) { border-style: dashed; opacity: 0.8; }
+.cz-marker:hover { transform: translate(-50%, -50%) scale(1.12); }
+.cz-marker.on { background: var(--gold-500); color: var(--on-gold); border-color: #fff; border-style: solid; opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+.cz-marker.on::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid rgba(245, 197, 24, 0.6); animation: cz-ping 1.4s ease-out infinite; }
+@keyframes cz-ping { from { transform: scale(0.7); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+
+.cz-slots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.cz-slot { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 10px; border: 2px solid var(--line); border-radius: 5px; cursor: pointer; text-align: left;
+  font: inherit; color: var(--dim); background: rgba(255, 255, 255, 0.04); transition: border-color 0.1s, background 0.1s, transform 0.1s; }
+.cz-slot:hover { border-color: rgba(245, 197, 24, 0.5); transform: translateY(-2px); }
+.cz-slot svg { width: 18px; height: 18px; flex: none; }
+.cz-slot > span { display: grid; gap: 1px; min-width: 0; }
+.cz-slot small { font-size: 9px; font-weight: 800; letter-spacing: 0.2em; }
+.cz-slot b { color: var(--ink); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cz-slot .key-glyph { transform: scale(0.85); }
+.cz-slot.on { border-color: var(--gold-500); color: var(--gold-300); background: linear-gradient(180deg, rgba(245, 197, 24, 0.18), rgba(245, 197, 24, 0.06)); }
+
+.cz-opt { position: relative; display: grid; gap: 5px; padding: 5px 5px 7px; border: 2px solid var(--line); border-radius: 5px; background: rgba(255, 255, 255, 0.03);
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.1s, background 0.1s, transform 0.1s; }
+.cz-opt:hover { border-color: rgba(245, 197, 24, 0.55); transform: translateY(-2px); }
+.cz-opt-pic { display: grid; place-items: center; height: 54px; border-radius: 3px; color: #3c3d41; background: radial-gradient(ellipse at 50% 45%, #b3b2ae, #84837f); }
+.cz-opt-pic img { width: 88%; height: 88%; object-fit: contain; }
+.cz-opt-pic svg { width: 26px; height: 26px; }
+.cz-opt b { padding: 0 3px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cz-opt.on { border-color: var(--gold-500); background: rgba(245, 197, 24, 0.1); }
+.cz-eq { position: absolute; top: 9px; left: 9px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gold-500); color: var(--on-gold); }
+.cz-eq svg { width: 12px; height: 12px; stroke-width: 3; }
+#loadout .cz-opt:focus-visible, #loadout .cz-slot:focus-visible { transform: translateY(-2px); }
+
+.cz-side { min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a3c42 transparent; }
+.cz-info { display: grid; gap: 5px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, 0.22); }
+.cz-info-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cz-info-h b { font-size: 17px; letter-spacing: 0.02em; }
+.cz-info > small { font-size: 12px; color: var(--dim); }
+.cz-try { display: flex; align-items: center; gap: 5px; color: var(--dim); font-size: 10px; font-weight: 800; letter-spacing: 0.14em; }
+.cz-try .key-glyph { transform: scale(0.85); }
+.cz-stats { gap: 7px; margin-top: 8px; }
+.cz-stats .tab-barrow svg { width: 16px; height: 16px; flex: none; }
+.cz-ret { display: grid; gap: 8px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, 0.22); }
+.cz-ret[hidden] { display: none; }
+.cz-ret-h { display: flex; align-items: center; justify-content: space-between; }
+.cz-ret-h small { font-size: 10px; font-weight: 800; letter-spacing: 0.2em; color: var(--dim); }
+.cz-ret-k { display: flex; align-items: center; gap: 4px; color: var(--dim); font-size: 10px; }
+.cz-ret-k .key-glyph { transform: scale(0.8); margin-left: 4px; }
+.cz-ret .tab-ret-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cz-ret .tab-ret-shape { width: 100%; height: 42px; }
+.cz-ret .tab-ret-colors { margin: 0; gap: 10px; }
+@media (max-width: 860px) { .cz { grid-template-columns: 1fr; } .cz-slots { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+.cz-stats .tab-barrow small { width: 70px; flex: none; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: var(--dim); }
+.cz-stats .tab-barrow em { min-width: 36px; }
+
+/* Attachment options: one sideways row, no scrollbar; arrows  when there's more */
+.cz-optrow { position: relative; flex: none; }
+#loadout .cz-opts { flex: none; display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 4px 2px 4px; scroll-padding: 0 28px;
+  scrollbar-width: none !important; }
+#loadout .cz-opts::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.cz-opts .cz-opt { flex: 0 0 120px; }
+.cz-arrow { position: absolute; top: 4px; bottom: 4px; z-index: 2; display: none; place-items: center; width: 30px; cursor: pointer; color: var(--ink);
+  border-radius: 5px; background: rgba(23, 24, 27, 0.92); border: 2px solid var(--line); box-shadow: 0 0 18px 8px rgba(19, 20, 23, 0.85); transition: background 0.1s, color 0.1s; }
+.cz-arrow svg { width: 18px; height: 18px; stroke-width: 2.6; }
+.cz-arrow.l { left: 0; }
+.cz-arrow.r { right: 0; }
+.cz-arrow:hover { color: #fff; background: var(--gold-700); border-color: var(--gold-500); }
+.cz-optrow.more-l .cz-arrow.l, .cz-optrow.more-r .cz-arrow.r { display: grid; }
+
+/* Narrow tablets / small windows: tighter side panel, compact slot chips */
+.cz-main { container-type: inline-size; }
+@container (max-width: 660px) {
+  .cz-slot { gap: 6px; padding: 7px 8px; }
+  .cz-slot > svg { display: none; }
+  .cz-slot b { font-size: 12px; }
+}
+@media (max-width: 1100px) { .cz { grid-template-columns: minmax(0, 1fr) 260px; } }
+.cz-side { padding-top: 4px; }

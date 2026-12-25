@@ -32,10 +32,10 @@ export class GunShots {
   }
 
   /** One shot of `gun`, never the take before. `placed`: it goes somewhere in the world, so one channel is enough. */
-  fire(gun: string, vol: number, dest: AudioNode, placed: boolean) {
+  fire(gun: string, suppressed: boolean, vol: number, dest: AudioNode, placed: boolean) {
     const { ctx, bank } = this;
     if (!bank) return;
-    const now = ctx.currentTime, name = SHOT_TAKES[gun] ? gun : 'service';
+    const now = ctx.currentTime, quiet = `${gun}_quiet`, name = suppressed && SHOT_TAKES[quiet] ? quiet : SHOT_TAKES[gun] ? gun : 'service';
     const { level, takes } = SHOT_TAKES[name]!;
     let i = Math.floor(Math.random() * takes.length);
     if (i === this.last.get(name)) i = (i + 1) % takes.length;

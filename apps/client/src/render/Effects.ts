@@ -21,8 +21,10 @@ const MAX_DECALS = 128;
 const MAX_PUFFS = 192;
 const MAX_SPARKS = 72;
 
-interface Tracer { start: THREE.Vector3; dir: THREE.Vector3; dist: number; travelled: number; own: boolean }
+interface Tracer { start: THREE.Vector3; dir: THREE.Vector3; dist: number; travelled: number; own: boolean; faint: boolean }
 const TRACER_COLOR = new THREE.Color(0xffc93c);
+/** Suppressed (owner: very slightly fainter, ~15% dimmer and thinner). */
+const FAINT = 0.85, TRACER_FAINT_COLOR = TRACER_COLOR.clone().multiplyScalar(FAINT);
 /** A chip or a cube of dust: `long` = a sliver (wood), `grow` = dust and smoke swell before they're gone, `fall` (m/s²), `drag` (1/s). */
 interface Puff { pos: THREE.Vector3; vel: THREE.Vector3; q: THREE.Quaternion; age: number; life: number; size: number; long: number; grow: number; fall: number; drag: number }
 interface Spark { pos: THREE.Vector3; vel: THREE.Vector3; age: number; life: number }
@@ -131,15 +133,15 @@ export class Effects {
     for (const p of this.sparkData) p.age = p.life;
   }
 
-  /** A bullet tracer from the muzzle to the hit point; `own`: the gun on screen (anchor). */
-  tracer(start: THREE.Vector3, end: THREE.Vector3, own = false) {
+  /** A bullet tracer from the muzzle to the hit point; `own`: the gun on screen (anchor), `faint`: a suppressed shot. */
+  tracer(start: THREE.Vector3, end: THREE.Vector3, own = false, faint = false) {
     waterCross(start.x, start.y, start.z, end.x, end.y, end.z); // (every bullet passes here: rings where it goes into water)
     if (this.tracerData.length >= MAX_TRACERS) this.tracerData.shift();
     const dir = new THREE.Vector3().subVectors(end, start);
     const dist = dir.length();
     if (dist < 0.05) return;
     dir.divideScalar(dist);
-    this.tracerData.push({ start: start.clone(), dir, dist, travelled: 0, own });
+    this.tracerData.push({ start: start.clone(), dir, dist, travelled: 0, own, faint });
     if (own) this.ownFresh = true;
   }
   /** Bullets of your own gun are waiting to be drawn for the first time: `anchor` them. */
@@ -432,10 +434,11 @@ export class Effects {
       this.v.copy(t.start).addScaledVector(t.dir, head);
       // Map local -Z onto the travel direction, so the box (local +Z) trails behind the head.
       this.q.setFromUnitVectors(this.back, t.dir);
-      this.s.set(TRACER_THICK, TRACER_THICK, len);
+      const thick = t.faint ? TRACER_THICK * FAINT : TRACER_THICK;
+      this.s.set(thick, thick, len);
       this.m.compose(this.v, this.q, this.s);
       this.tracers.setMatrixAt(i, this.m);
-      this.tracers.setColorAt(i, TRACER_COLOR);
+      this.tracers.setColorAt(i, t.faint ? TRACER_FAINT_COLOR : TRACER_COLOR);
     }
     this.tracers.instanceMatrix.needsUpdate = true;
     if (this.tracers.instanceColor) this.tracers.instanceColor.needsUpdate = true;

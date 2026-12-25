@@ -8,9 +8,11 @@ Some recordings below were made into sounds of guns One Tap no longer has; they 
 | Asset | Author | Licence | Source | Used for |
 |---|---|---|---|---|
 | Ultimate Guns Pack (25 models) | Quaternius | CC0 1.0 (public domain) | https://quaternius.com/packs/ultimategun.html · https://poly.pizza/bundle/Ultimate-Guns-Pack-cpgUfI4t2F | Weapon models. Originals in `assets-src/weapons/quaternius/`, modified ("chunkified", scope glass recoloured) copies in `apps/client/public/models/weapons/quaternius/` |
+| Ultimate Gun Pack, expanded (July 2019: 40 guns + accessories) | Quaternius | CC0 1.0 (public domain) | https://quaternius.com/packs/ultimategun.html (Patreon / Google Drive release) | The suppressor ("Silencer 2"), made 25% thicker: `apps/client/public/models/weapons/attachments/ugp/` |
+| Gun Attachments (18 models) | Pichuliru | CC0 1.0 (public domain) | https://poly.pizza/l/IdFEbWDKa8 (author: https://poly.pizza/u/Pichuliru) | Lasers and lights, recoloured: `apps/client/public/models/weapons/attachments/`. The originals and the scripts that changed them are in BLOCKOPS |
 | Pirate Kit, Survival Kit | Kenney | CC0 1.0 (public domain) | https://kenney.nl/assets/pirate-kit · https://kenney.nl/assets/survival-kit | Map props on Saffron (palms, boats, barrels, crates, stalls, lamps, dead trunks, rocks). Originals in `assets-src/props/kenney/`, copies in `apps/client/public/models/props/` |
 
-CC0 does not require attribution, but we credit Quaternius and Kenney anyway. Thank you!
+CC0 does not require attribution, but we credit Quaternius, Pichuliru and Kenney anyway. Thank you!
 
 ## Sounds
 | Asset | Author | Licence | Source | Used for |

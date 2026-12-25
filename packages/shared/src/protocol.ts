@@ -4,6 +4,7 @@ import type { MoveInput } from './movement.ts';
 import type { BodyState } from './physics/PlayerBody.ts';
 import type { WeaponInput } from './weapons/WeaponState.ts';
 import type { LoadoutIds } from './weapons/defs.ts';
+import type { GunAttachments, WeaponMods } from './weapons/attachments.ts';
 
 /**
  * Network protocol (Colyseus messages, msgpack-encoded). Hot-path messages use
@@ -19,6 +20,7 @@ import type { LoadoutIds } from './weapons/defs.ts';
  *   'wstart'  (none)                        warmup, host only: start the match now (hold F)
  *   'restart' (no payload)                   host only: restart the match
  *   'loadout' LoadoutIds                     choose [primary, secondary, melee]; applied now if just spawned (≤10 s, not fired), else on respawn
+ *   'attach'  GunAttachments                 your parts for every gun; a sight counts at once, the rest like 'loadout'
  *   'tune'    { path, value } | { reset }   DEV ONLY (F4 panel): change a tunable; ignored on production servers
  *   'cmd'     string                        a chat command ("/fly"; commands.ts), only in rooms hosted with cheats on
  *   'spec'    (no payload)                   watch instead of playing, or (watching) join the game if there's a free slot
@@ -41,6 +43,7 @@ import type { LoadoutIds } from './weapons/defs.ts';
  *   'match'   MatchMsg                      on join, on every phase/score change, and every 5 s (timer resync)
  *   'notice'  string                        short toast for one player
  *   'loadout' LoadoutIds                    to the player: this loadout is now in your hands (applied immediately)
+ *   'mods'    WeaponMods                    to the player: the parts now on the guns in your hands
  *   'tune'    Record<path, number>          DEV ONLY: full set of tuning overrides (on join + every change), see tuning.ts
  *   'cheat'   CheatFlags                    to the player: their cheat switches now (the client mirrors them)
  *   'cmdres'  CmdResMsg                     to the player: a command's answer (refused, or /help)
@@ -72,7 +75,7 @@ export const MAX_WATCHERS = 4;
  * one is a 60th of a second of their play, so watchers draw them on it and the bursts come out smooth.
  */
 export type SpecStateMsg = [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
-export const SPEC_F = { SHELL: 1, GROUNDED: 2, CROUCHED: 4, SPRINTING: 8, SLIDING: 16, SWING: 32, STAB: 64 } as const;
+export const SPEC_F = { SHELL: 1, GROUNDED: 2, CROUCHED: 4, SPRINTING: 8, SLIDING: 16, SWING: 32, STAB: 64, RAIL_ON: 128 } as const;
 
 /** Input button bits. */
 export const BTN = {
@@ -90,6 +93,8 @@ export const BTN = {
   MODE: 2048,
   /** Bits 12–13: loadout slot (0 primary, 1 secondary, 2 melee). */
   SLOT_SHIFT: 12,
+  /** Laser / light switched on (sent with every input). */
+  LIGHT: 16384,
   /**
    * Weapon alt (right mouse / Z): aim with guns, stab with the knife. Separate from ADS, which is movement aiming
    * (slower walk) and is only sent while holding a gun; using ADS for both meant knife stabs never reached the server.
@@ -108,6 +113,8 @@ export interface InputExtras {
   renderTick: number;
   /** Weapon alt (aim / knife stab); defaults to the movement ADS bit. */
   alt?: boolean;
+  /** Laser / light switched on (missing = on). */
+  railOn?: boolean;
 }
 
 export function encodeInput(seq: number, m: MoveInput, jumpPressed: boolean, pitch: number, x: InputExtras): InputCmd {
@@ -126,6 +133,7 @@ export function encodeInput(seq: number, m: MoveInput, jumpPressed: boolean, pit
   if (x.toggleMode) b |= BTN.MODE;
   b |= (x.slot & 3) << BTN.SLOT_SHIFT;
   if (x.alt ?? m.ads) b |= BTN.ALT;
+  if (x.railOn ?? true) b |= BTN.LIGHT;
   return [seq, b, m.yaw, pitch, x.renderTick];
 }
 
@@ -159,6 +167,7 @@ export function decodeInput(cmd: InputCmd): DecodedInput {
       reload: (b & BTN.RELOAD) !== 0,
       toggleMode: (b & BTN.MODE) !== 0,
       slot: (b >> BTN.SLOT_SHIFT) & 3,
+      railOn: (b & BTN.LIGHT) !== 0,
     },
     renderTick,
   };
@@ -187,6 +196,10 @@ export const PF = {
   PROTECTED: 64,
   /** Bits 7–8: held loadout slot (remote weapon model, shot sound). */
   SLOT_SHIFT: 7,
+  /** The held gun has its suppressor on; its laser / its light is on. */
+  SUPPRESSED: 512,
+  LASER: 1024,
+  LIGHT: 2048,
   /** Reloading the held gun (third-person reload animation). */
   RELOADING: 4096,
   /** A knife swing started within the last SWING_FLAG_TICKS; STAB tells a stab from a slash. */
@@ -282,6 +295,8 @@ export interface SpawnMsg {
   loadout: LoadoutIds;
   /** Your max health (room setting). */
   maxHp: number;
+  /** The parts on them (missing, in older replays: none). */
+  mods?: WeaponMods;
 }
 
 export interface WelcomeMsg {
@@ -307,6 +322,8 @@ export interface RosterEntry {
   hs: number;
   /** Current [primary, secondary, melee] (other players' weapon models + shot sounds). */
   loadout: LoadoutIds;
+  /** The parts on their guns (missing: none). */
+  mods?: WeaponMods;
   /** A server-run bot (docs/design/BOTS.md). */
   bot?: boolean;
   /** Watching, not playing (docs/design/SPECTATOR.md): not on the scoreboard. */
@@ -331,6 +348,8 @@ export interface CreateRoomOptions extends JoinRoomOptions {
   maxHp: number;
   /** Bot fill (docs/design/BOTS.md): bots take empty slots up to maxPlayers at this skill. Omitted = no bots (default). */
   bots?: 'easy' | 'normal' | 'hard';
+  /** Testing only, dev server: bots carry random parts. */
+  botParts?: boolean;
   /** Testing only (`?matchsecs=N` URL): match clock in seconds instead of timeLimit minutes. */
   matchSeconds?: number;
   /** Made with HOST A GAME (custom rules, shared by code): matchmaking leaves it alone. */
@@ -348,6 +367,8 @@ export interface JoinRoomOptions {
   playerName: string;
   /** Saved loadout to spawn with. */
   loadout?: LoadoutIds;
+  /** Your parts for every gun. */
+  att?: GunAttachments;
   /** Rejoining after a map vote moved the room: keep the host role (honoured only right after a move). */
   wasHost?: boolean;
   /** Join as a spectator (watch, don't play). */

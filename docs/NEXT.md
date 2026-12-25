@@ -9,6 +9,7 @@ bots, replays, map vote. Nothing is half done.
 
 - The rules: `packages/shared/src/onetap.ts`; what they mean and who decided them: [GAME_MODES.md](design/GAME_MODES.md).
 - Everyone is a team of one: `ffaTeam(id)` = 100 + id.
+- Attachments: what fits where in `packages/shared/src/weapons/attachments.ts`, what they do in [WEAPONS.md](design/WEAPONS.md#attachments).
 - Practice plays by the same rules as a match.
 - A new kind of message needs a handler on both sides: Colyseus drops a client that sends a type the room doesn't know.
 - Replays carry a version of their map and of the messages: recordings from before 2026-12-25 don't play.

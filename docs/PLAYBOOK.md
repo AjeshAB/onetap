@@ -188,8 +188,8 @@ Keep the menu music in the background. See
 | Kind | How |
 |---|---|
 | Typecheck | `npm run typecheck`, every change |
-| The rules | `npx tsx scripts/onetap-rules-test.ts`, `sensitivity-test.ts`, `keybinds-test.ts`, `movement-test.ts` (no server needed) |
-| A match online | `npx tsx scripts/onetap-test.ts`, `warmup-test.ts`, `cheats-test.ts`, `spectator-test.ts`, `spectator-smooth-test.ts` against the dev server, in private rooms of their own |
+| The rules | `npx tsx scripts/onetap-rules-test.ts`, `sensitivity-test.ts`, `keybinds-test.ts`, `movement-test.ts`, `attachments-test.ts` (no server needed) |
+| A match online | `npx tsx scripts/onetap-test.ts`, `warmup-test.ts`, `cheats-test.ts`, `spectator-test.ts`, `spectator-smooth-test.ts`, `attachments-online-test.ts` against the dev server, in private rooms of their own |
 | Spawns and bots getting down | `npx tsx scripts/onetap-spawn-test.ts` (its own server) |
 | Bots | `npx tsx scripts/bot-soak.ts [seconds] [skill] [map]`, `bot-bench.ts`, `fly-soak.ts` |
 | Inputs, tick rate | `npx tsx scripts/input-rate.ts [seeds]`, `server-tickrate.ts` (alone: other work on the computer slows it) |

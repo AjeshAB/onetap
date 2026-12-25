@@ -23,7 +23,7 @@ import { mapVariants } from './ui/MapPicker.ts';
 import { runJobs, twoFrames, idle, wait, type Progress } from './assets/Preload.ts';
 import { preloadImage } from './assets/Cache.ts';
 import { warmHud } from './ui/WarmHud.ts';
-import { warmSilhouettes, weaponIcon } from './ui/WeaponIcons.ts';
+import { attachmentIcon, warmPictures, weaponIcon, weaponPreview, weaponSilhouette } from './ui/WeaponIcons.ts';
 import { preloadWeaponFiles } from './render/WeaponModels.ts';
 import { preloadMapAssets } from './render/MapBuilder.ts';
 import { preloadAcoustics } from './audio/Acoustics.ts';
@@ -342,6 +342,10 @@ let devPanel: { open: boolean; setOpen(v: boolean): void } | null = null;
 const loadoutPanel = new LoadoutPanel({
   current: () => game.loadoutIds,
   onPick: (ids) => game.pickLoadout(ids),
+  attachments: (gun) => game.attachmentsFor(gun),
+  pickAttachment: (gun, slot, id) => game.pickAttachment(gun, slot, id),
+  reticle: (optic) => game.reticleFor(optic),
+  pickReticle: (optic, r) => game.pickReticle(optic, r),
   state: () => game.loadoutState(),
   maxHp: () => game.roomMaxHp,
   enabled: () => !game.replaying,
@@ -641,7 +645,7 @@ function friendlyError(err: unknown): string {
   return msg;
 }
 
-const joinOpts = () => ({ playerName: playerName(), loadout: game.settings.loadout });
+const joinOpts = () => ({ playerName: playerName(), loadout: game.settings.loadout, att: game.settings.attachments });
 const playHost: PlayHost = {
   rooms: () => [...lobby.rooms.values()],
   connected: () => lobby.connected,
@@ -922,8 +926,9 @@ async function warmUp() {
   // Every gun's models.
   await quiet();
   await preloadWeaponFiles(ALL_GUNS.flatMap((id) => modelFilesFor(id)));
-  // The HUD's and kill feed's silhouettes.
-  await warmSilhouettes(ALL_GUNS, busyNow);
+  // The HUD's and kill feed's silhouettes, and your guns on MODIFY.
+  const mine = game.settings.loadout.slice(0, 2);
+  await warmPictures([...ALL_GUNS.map((id) => () => weaponSilhouette(id)), ...mine.map((id) => () => weaponPreview(id, game.attachmentsFor(id)))], busyNow);
   // Every map (the one you picked last first): its baked light, props and sound.
   let last = '';
   try {
@@ -936,6 +941,11 @@ async function warmUp() {
     await quiet();
     await Promise.all([preloadMapAssets(mapAt(mapById(v.map).def, v.time)), preloadAcoustics(v.map), preloadClub(v.map, mapById(v.map).def), preloadWading(mapById(v.map).def)]);
   }
+  // The parts on MODIFY, your own guns' first.
+  await warmPictures([...new Set([...mine, ...ALL_GUNS])].flatMap((id) => {
+    const w = WEAPONS[id];
+    return Object.values((w?.kind === 'gun' && w.slots) || {}).flat().map((a) => () => attachmentIcon(a, id));
+  }), busyNow);
 }
 
 void boot();

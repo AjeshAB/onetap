@@ -140,5 +140,13 @@ test("Firefox's quick find stays shut in a game", () => {
   assert.ok(press('keydown', { code: 'Slash', key: '/' }) && press('keydown', { code: 'Quote', key: "'" }) && press('keydown', { code: 'Digit7', key: '/' }));
 });
 
+test('laser / light is T; whoever put something else there keeps it', () => {
+  assert.deepEqual(d.light, ['KeyT', '']);
+  const { light: _, ...before } = rebind(d, 'chat', 0, 'KeyT').binds; // (saved before there was such an action)
+  const b = cleanBinds(before);
+  assert.deepEqual(b.chat, ['KeyT', '']);
+  assert.deepEqual(b.light, ['', '']);
+});
+
 console.log(fails ? `${fails} FAILED` : 'all PASS');
 process.exit(fails ? 1 : 0);

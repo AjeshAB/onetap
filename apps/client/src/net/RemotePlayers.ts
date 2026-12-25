@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEFAULT_LOADOUT, PF, TICK_RATE, rayHitPlayer, snapSlot, type HitZone, type LoadoutIds, type RosterEntry, type SnapshotMsg } from '@blockops/shared';
+import { DEFAULT_LOADOUT, PF, TICK_RATE, rayHitPlayer, snapSlot, type HitZone, type LoadoutIds, type RosterEntry, type SnapshotMsg, type WeaponMods } from '@blockops/shared';
 import { Character, type CharacterAnim } from '../render/character/Character.ts';
 import { defaultSkinTexture } from '../render/character/DefaultSkins.ts';
 import { skinStore } from './Skins.ts';
@@ -17,6 +17,8 @@ const WATCH = { min: 9, max: 24, margin: 4, decay: 1.5, slow: 0.08, fast: 0.03 }
 
 /** Map line-of-sight test (true = nothing in the way). Provided by the game (Rapier ray vs map). */
 export type LosTest = (from: THREE.Vector3, to: THREE.Vector3) => boolean;
+
+const NO_MODS: WeaponMods = { suppressed: [], optic: [], rail: [] };
 
 interface Sample {
   tick: number;
@@ -43,6 +45,10 @@ interface Remote {
   /** Held loadout slot (from snapshot flags) and the player's loadout (roster). */
   slot: number;
   loadout: LoadoutIds;
+  /** What's on their guns (roster), and what of it counts right now (flags): the suppressor, the laser or light switched on. */
+  mods: WeaponMods;
+  suppressed: boolean;
+  railOn: boolean;
   /** The last rendered aim. */
   yaw: number;
   pitch: number;
@@ -86,7 +92,8 @@ export class RemotePlayers {
   myTeam = 0;
 
   constructor() {
-    this.standIn.setWeapon(DEFAULT_LOADOUT[0]);
+    this.standIn.setWeapon(DEFAULT_LOADOUT[1]);
+    this.standIn.setParts('reddot-b', 'laser-a', true);
     this.standIn.setHighlight(true);
     this.standIn.root.visible = false;
     this.group.add(this.standIn.root);
@@ -157,10 +164,10 @@ export class RemotePlayers {
       let r = this.remotes.get(id);
       if (!r) {
         const info = roster.get(id);
-        r = { id, avatar: new Character(skinStore.look(id).tex, skinStore.look(id).slim), buf: [], team: info?.team ?? 0, pos: new THREE.Vector3(x, y, z), crouched: false, speed: 0, dead: false, slot: 0, loadout: info?.loadout ?? [...DEFAULT_LOADOUT], yaw: 0, pitch: 0, anim: { moveX: 0, moveZ: -1, sprinting: false, ads: false, reloading: false }, lastPos: new THREE.Vector3(x, y, z), swinging: false, diedAt: -1, gone: false };
+        r = { id, avatar: new Character(skinStore.look(id).tex, skinStore.look(id).slim), buf: [], team: info?.team ?? 0, pos: new THREE.Vector3(x, y, z), crouched: false, speed: 0, dead: false, slot: 0, loadout: info?.loadout ?? [...DEFAULT_LOADOUT], mods: info?.mods ?? NO_MODS, suppressed: false, railOn: false, yaw: 0, pitch: 0, anim: { moveX: 0, moveZ: -1, sprinting: false, ads: false, reloading: false }, lastPos: new THREE.Vector3(x, y, z), swinging: false, diedAt: -1, gone: false };
         this.tags.setIdentity(id, info?.name ?? `Player ${id}`, r.team);
         // Show their real weapon straight away (not only after their first slot switch).
-        r.avatar.setWeapon(this.weaponIdOf(r));
+        this.arm(r);
         this.remotes.set(id, r);
         this.group.add(r.avatar.root);
       }
@@ -179,7 +186,8 @@ export class RemotePlayers {
       else {
         r.team = info.team;
         if (info.loadout) r.loadout = info.loadout;
-        r.avatar.setWeapon(this.weaponIdOf(r));
+        r.mods = info.mods ?? NO_MODS;
+        this.arm(r);
         this.tags.setIdentity(id, info.name, info.team);
       }
     }
@@ -253,6 +261,8 @@ export class RemotePlayers {
       r.pos.copy(this.pos);
       r.crouched = (s.flags & PF.CROUCHED) !== 0;
       r.dead = (s.flags & PF.DEAD) !== 0;
+      r.suppressed = (s.flags & PF.SUPPRESSED) !== 0;
+      r.railOn = (s.flags & (PF.LASER | PF.LIGHT)) !== 0;
       r.gone = r.dead || s.tick <= r.diedAt;
       // Dead players vanish (the cube burst plays instead); spawn-protected players shimmer.
       const protectedNow = (s.flags & PF.PROTECTED) !== 0;
@@ -264,7 +274,7 @@ export class RemotePlayers {
       const slot = snapSlot(s.flags);
       if (slot !== r.slot) {
         r.slot = slot;
-        r.avatar.setWeapon(this.weaponIdOf(r));
+        this.arm(r);
       }
 
       this.updateTag(r, dt, camera, los);
@@ -331,6 +341,35 @@ export class RemotePlayers {
     this.tags.update(r.id, dt, onScreen, x, y, target, far, !mate);
   }
 
+  /** The gun in their hands, with what's on it. */
+  private arm(r: Remote) {
+    r.avatar.setWeapon(this.weaponIdOf(r));
+    r.avatar.setParts(r.mods.optic[r.slot] ?? '', r.mods.rail[r.slot] ?? '', !!r.mods.suppressed[r.slot]);
+  }
+
+  /** Every laser or light that's on: whose, where it is, the way it points, which one, and where they stand. No allocation. */
+  forEachRail(cb: (id: number, from: THREE.Vector3, dir: THREE.Vector3, rail: string, at: THREE.Vector3) => void) {
+    for (const r of this.remotes.values()) {
+      const rail = r.mods.rail[r.slot];
+      if (!rail || !r.railOn || r.gone || !r.avatar.root.visible || !r.avatar.railRay(this.railFrom, this.railDir)) continue;
+      cb(r.id, this.railFrom, this.railDir, rail, r.pos);
+    }
+  }
+  private railFrom = new THREE.Vector3();
+  private railDir = new THREE.Vector3();
+
+  /** How far (m) a beam from `o` along `d` gets before somebody other than `id` is in it; `max` if nobody is. */
+  beamStop(o: THREE.Vector3, d: THREE.Vector3, max: number, id: number): number {
+    for (const r of this.remotes.values()) {
+      if (r.id === id || r.gone || !r.avatar.root.visible) continue;
+      // (nowhere near it: most of them, and the test below makes garbage)
+      const x = r.pos.x - o.x, y = r.pos.y + 0.9 - o.y, z = r.pos.z - o.z, along = x * d.x + y * d.y + z * d.z;
+      if (along < -1.5 || x * x + y * y + z * z - along * along > 2.25) continue;
+      max = rayHitPlayer(o, d, max, { x: r.pos.x, y: r.pos.y, z: r.pos.z, crouched: r.crouched })?.t ?? max;
+    }
+    return max;
+  }
+
   private weaponIdOf(r: Remote): string {
     return r.loadout[r.slot] ?? 'longbow';
   }
@@ -387,6 +426,11 @@ export class RemotePlayers {
   /** Another player fired (third-person kick, bolt cycle). */
   onShot(id: number) {
     this.remotes.get(id)?.avatar.fire();
+  }
+
+  /** Their gun has a suppressor on. */
+  suppressedOf(id: number): boolean {
+    return this.remotes.get(id)?.suppressed ?? false;
   }
 
   /** Weapon a player is holding right now (shot sound family). */
