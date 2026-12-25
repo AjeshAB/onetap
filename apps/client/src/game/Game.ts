@@ -72,7 +72,7 @@ const SUN_DIST = 60;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const MAX_PENDING = 180; // 3 s of unacked inputs before we stop recording
 /** Whose keys count in a replay: nobody's (its controls have their own). */
-const NO_HANDS: Pick<Input, 'consumePressed' | 'down' | 'fire' | 'ads'> = { consumePressed: () => false, down: () => false, fire: false, ads: false };
+const NO_HANDS: Pick<Input, 'tapped' | 'held' | 'fire' | 'ads'> = { tapped: () => false, held: () => false, fire: false, ads: false };
 
 const NEUTRAL: Omit<MoveInput, 'yaw'> = { forward: 0, right: 0, jump: false, crouch: false, sprint: false, ads: false };
 
@@ -521,6 +521,7 @@ export class Game implements Stage {
 
   applySettings(s: Settings) {
     this.settings = s;
+    this.input.setBinds(s.binds);
     this.renderer.setQuality(s.quality);
     setWaterQuality(s.quality !== 'low');
     this.sfx.setVolume(s.volume);
@@ -1290,7 +1291,7 @@ export class Game implements Stage {
         this.setStats(!this.showStats);
         this.settings.showStats = this.showStats;
       }
-      const board = s.kind === 'online' && this.input.down('Tab');
+      const board = s.kind === 'online' && this.input.held('scoreboard');
       this.hud.showScoreboard(board);
       // Live while held, a few times a second (the key check skips the DOM when nothing changed).
       if (board && (this.boardT -= frameDt) <= 0) {
@@ -1298,7 +1299,7 @@ export class Game implements Stage {
         const d = this.scoreboard();
         if (d) this.hud.board.update(d);
       } else if (!board) this.boardT = 0;
-      if (this.input.consumePressed('Slash')) this.openChat(s);
+      if (this.input.tapped('chat')) this.openChat(s);
       // Spectating: the arrow keys watch the next / previous player (owner, 2026-12-23: not clicks, a watcher keeps their
       // mouse). (Consumed always, so an old press never switches later.)
       const next = this.input.consumePressed('ArrowRight'), prev = this.input.consumePressed('ArrowLeft');
@@ -1306,12 +1307,12 @@ export class Game implements Stage {
       if (this.specOn && this.input.consumePressed('Space')) this.specFp = !this.specFp; // first person / bodycam
       const wheel = this.input.consumeWheel();
       if (!this.frozen(s)) {
-        // Loadout: 1 primary, 2 secondary, 3 melee, Q = last weapon, wheel cycles.
+        // The weapon keys, the last weapon, and the wheel cycles.
         let want = -1;
-        if (this.input.consumePressed('Digit1')) want = SLOT.primary;
-        if (this.input.consumePressed('Digit2')) want = SLOT.secondary;
-        if (this.input.consumePressed('Digit3')) want = SLOT.melee;
-        if (this.input.consumePressed('KeyQ')) want = this.lastSlot;
+        if (this.input.tapped('primary')) want = SLOT.primary;
+        if (this.input.tapped('secondary')) want = SLOT.secondary;
+        if (this.input.tapped('melee')) want = SLOT.melee;
+        if (this.input.tapped('lastWeapon')) want = this.lastSlot;
         if (wheel !== 0) {
           want = (this.wantSlot + Math.sign(wheel) + SLOT_COUNT) % SLOT_COUNT;
         }
@@ -2337,19 +2338,19 @@ export class Game implements Stage {
   private tick(s: Session, dt: number) {
     const rp = this.replay; // (then you are a recording: your keys, your body and your gun come from it)
     if (rp) this.replayHands(s, rp);
-    const inp: Pick<Input, 'consumePressed' | 'down' | 'fire' | 'ads'> = rp ? NO_HANDS : this.input;
+    const inp: Pick<Input, 'tapped' | 'held' | 'fire' | 'ads'> = rp ? NO_HANDS : this.input;
     const p = s.player;
     const active = !this.paused;
     const live = active && s.alive && !this.frozen(s);
     const holdingGun = s.weapon.loadout[this.wantSlot]?.kind === 'gun';
-    if (inp.consumePressed('KeyZ') && live && holdingGun) {
+    if (inp.tapped('aimToggle') && live && holdingGun) {
       this.aimToggle = !this.aimToggle;
       this.aimToggleSlot = this.wantSlot;
     }
     if (!live || !holdingGun || this.wantSlot !== this.aimToggleSlot) this.aimToggle = false;
     const aim = inp.ads || this.aimToggle;
-    // F: ready up (in the warmup), and always a look at the knife or the gun you're holding.
-    const pressedF = inp.consumePressed('KeyF');
+    // Show off / ready up (F): ready up in the warmup, and always a look at the knife or the gun you're holding.
+    const pressedF = inp.tapped('inspect');
     if (pressedF && live) this.viewmodel.inspect();
     // Warmup: tap F to ready up; the host keeps it held to start the match for everyone.
     const warm = s.net?.match?.phase === 'playing' ? s.net.match.warmup : undefined;
@@ -2359,7 +2360,7 @@ export class Game implements Stage {
         s.net.sendWarmupReady();
         this.warmHoldAt = s.net.isHost ? performance.now() : 0;
       }
-      if (!inp.down('KeyF') || !active) this.warmHoldAt = 0;
+      if (!inp.held('inspect') || !active) this.warmHoldAt = 0;
       if (this.warmHoldAt && performance.now() - this.warmHoldAt >= WARMUP_HOLD_MS) {
         this.warmHoldAt = 0;
         s.net.sendWarmupStart();
@@ -2369,23 +2370,23 @@ export class Game implements Stage {
       fire: live && inp.fire,
       alt: live && aim,
       reload: false, // (nothing to reload)
-      toggleMode: live && inp.consumePressed('KeyV'),
+      toggleMode: live && inp.tapped('fireMode'),
       slot: this.specOwn ? this.specOwn.wantSlot : this.wantSlot, // (watching in first person: wantSlot is theirs)
     };
     const move: MoveInput = live
       ? {
-          forward: (inp.down('KeyW') ? 1 : 0) - (inp.down('KeyS') ? 1 : 0),
-          right: (inp.down('KeyD') ? 1 : 0) - (inp.down('KeyA') ? 1 : 0),
-          jump: inp.down('Space'),
-          crouch: inp.down('KeyC') || inp.down('ControlLeft'),
+          forward: (inp.held('forward') ? 1 : 0) - (inp.held('back') ? 1 : 0),
+          right: (inp.held('right') ? 1 : 0) - (inp.held('left') ? 1 : 0),
+          jump: inp.held('jump'),
+          crouch: inp.held('crouch'),
           // Firing cancels sprint.
-          sprint: (inp.down('ShiftLeft') || inp.down('ShiftRight')) && !inp.fire,
+          sprint: inp.held('sprint') && !inp.fire,
           ads: aim && holdingGun,
           yaw: p.yaw,
           speedMul: speedMulOf(s.weapon.def, s.weapon.ads),
         }
       : { ...NEUTRAL, yaw: p.yaw, speedMul: speedMulOf(s.weapon.def, s.weapon.ads) };
-    const jumpPressed = live && inp.consumePressed('Space'), seq = ++s.seq;
+    const jumpPressed = live && inp.tapped('jump'), seq = ++s.seq;
     move.gravity = ONETAP.gravity; // (the server does the same)
     if (rp) rp.body(p);
     else p.tick(move, jumpPressed, dt);

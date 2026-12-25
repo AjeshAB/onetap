@@ -1,9 +1,13 @@
+import { ACTIONS, defaultBinds, type Action, type Binds } from './keybinds.ts';
+
 /**
  * Keyboard + mouse input with pointer lock.
  * Uses `KeyboardEvent.code` so bindings are layout independent (WASD stays WASD on AZERTY).
+ * The game asks by action (`held`, `tapped`; keybinds.ts); `down` and `consumePressed` are for the fixed keys.
  * Mouse deltas are accumulated between frames and consumed by the camera every render frame.
  */
 export class Input {
+  /** What's held: key codes and `Mouse0`..`Mouse4`. */
   readonly keys = new Set<string>();
   /** Keys pressed since last `consumePressed()` — for edge-triggered actions. */
   private pressed = new Set<string>();
@@ -11,20 +15,24 @@ export class Input {
   private wheel = 0;
   mouseDX = 0;
   mouseDY = 0;
+  /** The fire and aim (hold) actions, kept up to date with `keys`. */
   fire = false;
   ads = false;
+  private binds: Binds = defaultBinds();
+  /** Every key in `binds`. */
+  private bound = new Set<string>();
   locked = false;
   onLockChange: (locked: boolean) => void = () => {};
 
   constructor(private readonly canvas: HTMLCanvasElement) {
+    this.setBinds(this.binds);
     window.addEventListener('keydown', (e) => {
       if (this.typing) return;
       if (!this.locked && (!this.keysOnly() || e.ctrlKey || e.metaKey || e.altKey)) return; // (a spectator's browser shortcuts are the browser's)
-      if (['Space', 'Tab', 'KeyR', 'F3', 'ArrowLeft', 'ArrowRight'].includes(e.code) || e.ctrlKey) e.preventDefault();
-      if (!this.keys.has(e.code)) this.pressed.add(e.code);
-      this.keys.add(e.code);
+      if (['Space', 'Tab', 'KeyR', 'F3', 'ArrowLeft', 'ArrowRight'].includes(e.code) || e.ctrlKey || (this.bound.has(e.code) && !e.metaKey)) e.preventDefault();
+      this.press(e.code);
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('keyup', (e) => this.release(e.code));
     window.addEventListener('blur', () => this.reset());
 
     document.addEventListener('mousemove', (e) => {
@@ -34,12 +42,12 @@ export class Input {
     });
     document.addEventListener('mousedown', (e) => {
       if (!this.locked) return;
-      if (e.button === 0) this.fire = true;
-      if (e.button === 2) this.ads = true;
+      if (e.button > 2) e.preventDefault(); // (the side buttons: the browser's back and forward)
+      if (!this.typing) this.press(`Mouse${e.button}`);
     });
     document.addEventListener('mouseup', (e) => {
-      if (e.button === 0) this.fire = false;
-      if (e.button === 2) this.ads = false;
+      if (this.locked && e.button > 2) e.preventDefault();
+      this.release(`Mouse${e.button}`);
     });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener(
@@ -69,7 +77,7 @@ export class Input {
     this.typing = v;
     this.keys.clear();
     this.pressed.clear();
-    this.fire = false;
+    this.syncButtons();
   }
 
   /** True while a fullscreen switch we started is in flight. */
@@ -133,7 +141,8 @@ export class Input {
     const kb = (navigator as Navigator & { keyboard?: { lock?: (codes?: string[]) => Promise<void> } }).keyboard;
     if (!kb?.lock) return;
     const keys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyN', 'KeyF', 'KeyG', 'KeyB', 'KeyC',
-      'KeyZ', 'KeyX', 'KeyV', 'Space', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
+      'KeyZ', 'KeyX', 'KeyV', 'Space', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9',
+      ...[...this.bound].filter((c) => !c.startsWith('Mouse'))];
     if (document.fullscreenElement) {
       kb.lock(keys).catch(() => {});
       return;
@@ -152,6 +161,41 @@ export class Input {
           if (!this.locked) this.onLockChange(false);
         });
       });
+  }
+
+  /** The player's keys. Lets go of everything held. */
+  setBinds(b: Binds): void {
+    this.binds = b;
+    this.bound = new Set(ACTIONS.flatMap((a) => b[a.id]).filter((c) => c !== ''));
+    this.reset();
+  }
+
+  /** Is this action's key down? */
+  held(a: Action): boolean {
+    const k = this.binds[a];
+    return this.keys.has(k[0]) || this.keys.has(k[1]);
+  }
+
+  /** Was this action's key pressed since the last time you asked? */
+  tapped(a: Action): boolean {
+    const k = this.binds[a], one = this.pressed.delete(k[0]), two = this.pressed.delete(k[1]);
+    return one || two;
+  }
+
+  private press(code: string) {
+    if (!this.keys.has(code)) this.pressed.add(code);
+    this.keys.add(code);
+    this.syncButtons();
+  }
+
+  private release(code: string) {
+    this.keys.delete(code);
+    this.syncButtons();
+  }
+
+  private syncButtons() {
+    this.fire = this.held('fire');
+    this.ads = this.held('aim');
   }
 
   down(code: string): boolean {
