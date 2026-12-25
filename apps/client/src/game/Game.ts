@@ -8,6 +8,7 @@ import {
   type MoveInput, type RosterEntry, type ShotMsg, type SnapshotMsg, type SpawnMsg, type SpecStateMsg, type WeaponInput,
 } from '@blockops/shared';
 import { captureScene, lensActive } from '../render/ScopeLens.ts';
+import { OPTIC_BODY_LAYER } from '../render/Fittings.ts';
 import { Input } from '../input/Input.ts';
 import { Renderer } from '../render/Renderer.ts';
 import { buildMapMeshes, preloadMapAssets } from '../render/MapBuilder.ts';
@@ -1404,10 +1405,21 @@ export class Game implements Stage {
     this.perf.worldDrawn();
     // (Watching in first person: their gun on screen, but not while they're dead: it goes with their cube burst.)
     if (drawn && s && (s.alive || (this.specOwn && !s.remotes?.isGone(this.specId)))) {
-      // (A scope's eyepiece shows a copy of the world, magnified.)
-      if (lensActive() && !this.scoped) captureScene(gl);
-      gl.clearDepth();
-      gl.render(this.viewmodel.scene, this.viewmodel.camera);
+      const cam = this.viewmodel.camera;
+      cam.layers.enableAll();
+      if (lensActive() && !this.scoped) {
+        // World, a sight's housing, copy the frame, then the gun and its lenses, which show that copy (a scope's magnified):
+        // the housing is in it, the gun's own sights aren't.
+        if (this.viewmodel.hasOptic) {
+          gl.clearDepth();
+          cam.layers.set(OPTIC_BODY_LAYER);
+          gl.render(this.viewmodel.scene, cam);
+          cam.layers.set(0);
+        }
+        captureScene(gl);
+        if (!this.viewmodel.hasOptic) gl.clearDepth();
+      } else gl.clearDepth();
+      gl.render(this.viewmodel.scene, cam);
     }
     this.perf.mark(PART.draw);
 
