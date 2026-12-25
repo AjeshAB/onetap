@@ -9,6 +9,8 @@ One Tap is cut from [BLOCKOPS](https://github.com/Bad-Astronomer/Block-Ops) v1.1
 
 ## Unreleased
 
+## 1.11.0 (2026-12-25)
+
 - **The game is One Tap now.** New name, and yellow instead of red. Red is left for damage, low health and errors.
 - **One Tap is the only mode:** snipers, sidearms and knives, everyone for themselves. Any sniper hit kills, a sidearm needs the head, a stab
   kills from any side. No reloading, half the gravity, a wider view.
