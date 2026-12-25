@@ -19,14 +19,14 @@ const until = async (f: () => boolean, ms = 3000) => {
   return f();
 };
 
-interface Who { room: Room; id: number; spawn: SpawnMsg | null; spawns: number; mods: WeaponMods[]; roster: RosterEntry[]; flags: Map<number, number>; closed: boolean; buttons: number; stop: () => void }
+interface Who { room: Room; id: number; spawn: SpawnMsg | null; spawns: number; mods: WeaponMods[]; roster: RosterEntry[]; rosters: number; flags: Map<number, number>; closed: boolean; buttons: number; stop: () => void }
 function wire(room: Room): Who {
-  const w: Who = { room, id: 0, spawn: null, spawns: 0, mods: [], roster: [], flags: new Map(), closed: false, buttons: BTN.LIGHT, stop: () => clearInterval(timer) };
+  const w: Who = { room, id: 0, spawn: null, spawns: 0, mods: [], roster: [], rosters: 0, flags: new Map(), closed: false, buttons: BTN.LIGHT, stop: () => clearInterval(timer) };
   room.onMessage('*', () => {});
   room.onMessage('welcome', (m: WelcomeMsg) => { w.id = m.id; w.spawn = m.spawn; });
   room.onMessage('spawn', (m: SpawnMsg) => { w.spawn = m; w.spawns++; });
   room.onMessage('mods', (m: WeaponMods) => w.mods.push(m));
-  room.onMessage('roster', (m: RosterEntry[]) => (w.roster = m));
+  room.onMessage('roster', (m: RosterEntry[]) => { w.roster = m; w.rosters++; });
   room.onMessage('snap', (m: SnapshotMsg) => { for (const p of m[1]) w.flags.set(p[0], p[6]); });
   room.onLeave(() => { w.closed = true; w.stop(); });
   let seq = 0;
@@ -87,6 +87,14 @@ check(await until(() => seen(bob, ann)?.loadout[0] === 'sparrow' && seen(bob, an
 n = ann.mods.length;
 for (const junk of [null, 'x', 7, [], { longbow: 5 }, { sparrow: { rail: 'flashlight-z' } }, { junk: 'x'.repeat(3000) }]) attach(ann, junk);
 check(await until(() => ann.mods.at(-1)?.rail[0] === '') && !ann.closed, 'junk: no parts, still connected');
+
+// Changing it over and over: the others aren't flooded, and end up with the last one
+await wait(400);
+n = bob.rosters;
+for (let i = 0; i < 100; i++) attach(ann, { service: { optic: i % 2 ? 'magnified-b' : 'reddot-b' } });
+check(await until(() => ann.mods.at(-1)?.optic[1] === 'magnified-b' && seen(bob, ann)?.mods?.optic[1] === 'magnified-b'), 'a hundred changes: the last one counts');
+await wait(500);
+check(bob.rosters - n <= 5 && seen(bob, ann)?.mods?.optic[1] === 'magnified-b', `...and the others get a few lists, not a hundred (${bob.rosters - n})`);
 
 console.log(fails ? `\n${fails} FAILED` : '\nall good');
 await Promise.all([ann.room.leave(), bob.room.leave()]);

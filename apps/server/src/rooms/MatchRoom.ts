@@ -398,7 +398,7 @@ export class MatchRoom extends Room {
       }
       if (sameMods(had, modsOf(p.weapon))) return;
       client.send('mods', modsOf(p.weapon));
-      this.broadcastRoster();
+      this.rosterDue = true;
     });
 
     this.onMessage('ping', (client, t: unknown) => {
@@ -424,6 +424,7 @@ export class MatchRoom extends Room {
         due -= TICK_MS;
         this.update();
       }
+      if (this.rosterDue && now - this.rosterAt >= PARTS_ROSTER_MS) this.broadcastRoster();
     }, TICK_MS / 2);
     console.log(`[room ${this.roomId}] created "${this.metadata.roomName}" (max ${this.maxPlayers}${this.allowWatch ? ` + ${MAX_WATCHERS} watching` : ''}, ${this.timeLimit} min / ${this.killLimit} kills${this.botSkill ? `, ${this.botSkill} bots` : ''})`);
   }
@@ -1387,7 +1388,13 @@ export class MatchRoom extends Room {
     if (any) this.broadcast('pings', m);
   }
 
+  /** Somebody changed a part: the others hear of it a few times a second at most, however often it changes. */
+  private rosterDue = false;
+  private rosterAt = 0;
+
   private broadcastRoster() {
+    this.rosterDue = false;
+    this.rosterAt = performance.now();
     const roster: RosterEntry[] = [...this.players.values()].map((p) => ({
       id: p.id,
       name: p.name,
@@ -1406,6 +1413,8 @@ export class MatchRoom extends Room {
   }
 }
 
+/** The least time between player lists sent because of a changed part (ms). */
+const PARTS_ROSTER_MS = 200;
 const modsOf = (w: WeaponState): WeaponMods => ({ suppressed: [...w.suppressed], optic: [...w.optic], rail: [...w.rail] });
 const hasParts = (w: WeaponState) => w.suppressed.some(Boolean) || w.optic.some(Boolean) || w.rail.some(Boolean);
 

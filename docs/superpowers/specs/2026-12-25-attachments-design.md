@@ -25,6 +25,8 @@ The owner wants gun modification back. It was cut with everything else One Tap d
 
 ## Not coming back
 
+(Overruled the same day by the owner: the 2× sight did come back, for the pistols. See `docs/design/WEAPONS.md`.)
+
 Grips, the Holo Hood, the 2× sight, and the guns and modes they were for. Bots carry no parts.
 
 ## Constraints
