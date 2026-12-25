@@ -15,6 +15,7 @@ One Tap is cut from [BLOCKOPS](https://github.com/Bad-Astronomer/Block-Ops) v1.1
 - **Gone:** Team Deathmatch, Gun Game and Zombies; the maps Mudline and Meridian; rifles, SMGs, shotguns and the Twins; grenades; sights,
   suppressors, grips, lasers and flashlights; the team outfit.
 - **Mouse sensitivity** goes from 0.01 to 10, on Valorant's scale. Your old setting is carried over.
+- **Change your keys** in Settings: two per action, mouse buttons too. The hints show the ones you picked.
 - **Hosting with Docker:** one container, also in GitHub Packages (README, "Hosting with Docker").
 - **Fixed:** the club's music on Afterhours stayed silent in One Tap.
 - Replays recorded in the old modes no longer play.

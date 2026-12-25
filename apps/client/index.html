@@ -353,7 +353,7 @@
           <header><h2>Settings</h2><button class="icon-btn close" data-close>✕</button></header>
           <div class="settings">
             <section class="set-sec">
-              <h4><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/></svg>CONTROLS</h4>
+              <h4><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/></svg>MOUSE AND VIEW</h4>
               <label class="set-row"><span class="set-l"><b>Mouse sensitivity</b><small>How far you turn for each move of the mouse. Same scale as Valorant, 0.01 to 10</small></span><input id="sens-box" type="text" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="Mouse sensitivity, 0.01 to 10" /><input id="sens" type="range" min="0" max="1000" step="1" /></label>
               <label class="set-row"><span class="set-l"><b>Field of view</b><small>Wider shows more around you, narrower feels closer</small></span><output id="fov-out"></output><input id="fov" type="range" min="70" max="110" step="1" /></label>
             </section>
@@ -382,6 +382,11 @@
               <label class="set-row row-check"><span class="set-l"><b>Performance stats</b><small>Frame time graph, lows and stutters in the corner. <kbd>F3</kbd> in a game</small></span><input id="showfps" type="checkbox" /></label>
             </section>
             <div class="set-foot"><button type="button" id="settings-reset" class="set-reset">RESET TO DEFAULTS</button></div>
+            <section class="set-sec set-wide set-keys">
+              <h4><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h1M11 10h1M16 10h2M7 14h10"/></svg>CONTROLS</h4>
+              <div id="keybinds" class="kb"></div>
+              <button type="button" id="keys-reset" class="set-reset">RESET CONTROLS</button>
+            </section>
           </div>
         </div>
       </div>

@@ -13,8 +13,9 @@ import { skinStore } from './net/Skins.ts';
 import type * as THREE from 'three';
 import { nudgeSensitivity, parseSensitivity, sensToSlider, sliderToSens } from './ui/sensitivity.ts';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from './ui/settings.ts';
-import { isBound } from './input/keybinds.ts';
+import { defaultBinds, isBound, type Binds } from './input/keybinds.ts';
 import { readKeyboard, setHintBinds } from './ui/keyHints.ts';
+import { KeybindForm } from './ui/KeybindForm.ts';
 import { segSlider } from './ui/Segments.ts';
 import { UiSfx } from './audio/UiSfx.ts';
 import { TabletNav } from './ui/TabletNav.ts';
@@ -103,6 +104,15 @@ $('settings-reset').addEventListener('click', () => {
   onSettingsChange();
 });
 
+// The keys (made here, before the tablet: its listeners have to come first).
+const setBinds = (binds: Binds) => {
+  game.settings.binds = binds;
+  setHintBinds(binds);
+  onSettingsChange();
+};
+const keybindForm = new KeybindForm($('keybinds'), () => game.settings.binds, setBinds);
+$('keys-reset').addEventListener('click', () => setBinds(defaultBinds()));
+
 function syncForm(s: Settings) {
   sens.value = String(sensToSlider(s.sensitivity));
   sensBox.value = s.sensitivity.toFixed(2);
@@ -117,6 +127,7 @@ function syncForm(s: Settings) {
   for (const sync of segSync) sync();
   for (const b of qualityChoice.querySelectorAll<HTMLElement>('button')) b.classList.toggle('on', b.dataset.v === s.quality);
   qualityNote.textContent = QUALITY_NOTE[s.quality];
+  keybindForm.sync();
 }
 function onSettingsChange() {
   const s: Settings = {

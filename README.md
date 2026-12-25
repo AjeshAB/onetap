@@ -84,6 +84,8 @@ Good to know:
 
 ### Controls
 
+These are the defaults; change them in Settings.
+
 | Move | | Fight | | Game | |
 |---|---|---|---|---|---|
 | `WASD` | move | `LMB` | fire, slash | `Tab` | scoreboard |

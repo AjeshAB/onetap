@@ -1183,6 +1183,21 @@ select.dd-native { position: absolute; width: 1px; height: 1px; opacity: 0; poin
   background: none; border: 2px solid var(--line); border-radius: 4px; }
 .set-reset:hover { color: var(--ink); border-color: var(--gold-500); }
 
+.settings .set-sec.set-keys { grid-template-columns: 1fr auto; }
+.kb { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 28px; align-items: start; }
+.kb-col { display: grid; gap: 4px; }
+.kb-col small { font-size: 9px; font-weight: 700; letter-spacing: 0.24em; color: var(--gold-300); margin: 6px 0 2px; }
+.kb-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); }
+.kb-row button { height: 28px; padding: 0 4px; font: 700 11px ui-monospace, Menlo, monospace; color: var(--ink); white-space: nowrap; cursor: pointer;
+  background: rgba(255, 255, 255, 0.06); border: 2px solid var(--line); border-radius: 4px; }
+.kb-row button:hover { border-color: rgba(245, 197, 24, 0.5); }
+.kb-row button.none { color: var(--dim); background: none; }
+.kb-row button.on { color: var(--gold-300); border-color: var(--gold-500); background: rgba(245, 197, 24, 0.14); }
+.kb-row.unbound > span { color: #ff6b5e; }
+.kb-row.unbound button:not(.on) { color: #ff6b5e; border-color: rgba(255, 107, 94, 0.55); }
+.kb-note { grid-column: 1 / -1; min-height: 18px; margin: 8px 0 0; font-size: 12px; color: var(--dim); }
+.set-keys .set-reset { grid-column: 2; justify-self: end; }
+
 /* ================================================================== HOW TO PLAY */
 .tab-help { scrollbar-width: thin; scrollbar-color: #3a3c42 transparent; }
 .tab-help .help { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; margin: 0; align-items: start; }
@@ -1213,6 +1228,8 @@ select.dd-native { position: absolute; width: 1px; height: 1px; opacity: 0; poin
   .help-modes { grid-template-columns: 1fr; }
   .tab-settings .settings { grid-template-columns: 1fr; }
   .settings .set-sec.set-wide { grid-template-columns: 1fr; }
+  .kb { grid-template-columns: 1fr; }
+  .set-keys .set-reset { grid-column: 1; }
   .tab-match { grid-template-columns: 1fr; }
 }
 
