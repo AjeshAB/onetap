@@ -14,6 +14,8 @@
  * 500 units (range-modifier step) = 12.5 m, 140 u/s = 3.5 m/s, 250 u/s = 6.25 m/s.
  */
 
+import { ATT_SLOTS, QUIET_SIDEARM_SLOTS, SIDEARM_SLOTS, SNIPER_SLOTS, SUPPRESSOR, type AttSlot, type AttachmentSet, type GunAttachments, type WeaponMods } from './attachments.ts';
+
 export type FireMode = 'semi' | 'burst';
 /** Fire modes by index (compact wire form: first-person spectating). */
 export const FIRE_MODES: readonly FireMode[] = ['semi', 'burst'];
@@ -83,6 +85,10 @@ export interface GunDef {
   adsSpreadMul: number;
   /** Per-gun hit-zone multipliers overriding COMBAT. */
   zones?: Partial<Record<'head' | 'chest' | 'stomach' | 'legs', number>>;
+  /** What fits it (attachments.ts). */
+  slots?: Partial<Record<AttSlot, readonly string[]>>;
+  /** With the suppressor on (owner, 2026-12-12: less damage). Range and spread left out = the gun's own. */
+  suppressor?: { damage: number; rangeMod?: number; spread?: GunDef['spread'] };
 }
 
 export interface MeleeDef {
@@ -115,6 +121,7 @@ export const LONGBOW: GunDef = {
   accuracy: { type: 'fixed', init: 1 },
   spread: { air: [0.85, 0], move: [0.25, 0], moveSpeed: 3.5, walk: [0.1, 0], walkSpeed: 0.25, duck: [0, 0], stand: [0.001, 0], unscoped: 0.08 },
   kick: { up: 2 }, unscopeOnShot: true, oneHit: 'any', adsFov: 0.25, adsSpreadMul: 1,
+  slots: SNIPER_SLOTS,
 };
 /** CS Scout (wpn_scout.cpp). Ground rule: one headshot kills. */
 export const SPARROW: GunDef = {
@@ -124,6 +131,7 @@ export const SPARROW: GunDef = {
   accuracy: { type: 'fixed', init: 1 },
   spread: { air: [0.2, 0], move: [0.075, 0], moveSpeed: 4.25, duck: [0, 0], stand: [0.007, 0], unscoped: 0.025 },
   kick: { up: 2 }, unscopeOnShot: true, oneHit: 'head', adsFov: 0.4, adsSpreadMul: 1,
+  slots: SNIPER_SLOTS,
 };
 
 // ------------------------------------------------------------------ pistols
@@ -135,6 +143,7 @@ export const SERVICE: GunDef = {
   accuracy: { type: 'time', init: 0.9, recover: 0.325, rate: 0.3, min: 0.6, max: 0.9 },
   spread: { air: [0, 1.5], move: [0, 0.255], moveSpeed: 0.05, duck: [0, 0.075], stand: [0, 0.15] },
   kick: { up: 2 }, adsFov: 0.8, adsSpreadMul: 0.85,
+  slots: QUIET_SIDEARM_SLOTS, suppressor: { damage: 28 },
 };
 /** CS USP, unsilenced (wpn_usp.cpp). Balance: armor ratio 1 → 1.4. */
 export const WHISPER: GunDef = {
@@ -144,6 +153,8 @@ export const WHISPER: GunDef = {
   accuracy: { type: 'time', init: 0.92, recover: 0.3, rate: 0.275, min: 0.6, max: 0.92 },
   spread: { air: [0, 1.2], move: [0, 0.225], moveSpeed: 0.05, duck: [0, 0.08], stand: [0, 0.1] },
   kick: { up: 2 }, adsFov: 0.8, adsSpreadMul: 0.85,
+  // (owner: suppressed is also more accurate)
+  slots: QUIET_SIDEARM_SLOTS, suppressor: { damage: 30, spread: { air: [0, 1.1], move: [0, 0.2], moveSpeed: 0.05, duck: [0, 0.065], stand: [0, 0.08] } },
 };
 /** CS Glock-18 (wpn_glock18.cpp), semi or 3-round burst. Balance: armor ratio 1.05 → 1.8. */
 export const G18: GunDef = {
@@ -153,6 +164,7 @@ export const G18: GunDef = {
   accuracy: { type: 'time', init: 0.9, recover: 0.325, rate: 0.275, min: 0.6, max: 0.9 },
   spread: { air: [0, 1.0], move: [0, 0.165], moveSpeed: 0.05, duck: [0, 0.075], stand: [0, 0.1] },
   kick: { up: 0 }, adsFov: 0.8, adsSpreadMul: 0.85,
+  slots: QUIET_SIDEARM_SLOTS, suppressor: { damage: 22 },
 };
 /** CS Desert Eagle (wpn_deagle.cpp). */
 export const HANDCANNON: GunDef = {
@@ -162,6 +174,7 @@ export const HANDCANNON: GunDef = {
   accuracy: { type: 'time', init: 0.9, recover: 0.4, rate: 0.35, min: 0.55, max: 0.9 },
   spread: { air: [0, 1.5], move: [0, 0.25], moveSpeed: 0.05, duck: [0, 0.115], stand: [0, 0.13] },
   kick: { up: 2 }, adsFov: 0.8, adsSpreadMul: 0.85,
+  slots: SIDEARM_SLOTS,
 };
 /**
  * Sixer — our revolver (no CS equivalent; owner spec 2026-12-12): slower than the Deagle and harder hitting,
@@ -174,6 +187,7 @@ export const SIXER: GunDef = {
   accuracy: { type: 'time', init: 0.92, recover: 0.7, rate: 0.35, min: 0.5, max: 0.92 },
   spread: { air: [0, 1.6], move: [0, 0.3], moveSpeed: 0.05, duck: [0, 0.09], stand: [0, 0.11] },
   kick: { up: 4 }, oneHit: 'head', adsFov: 0.78, adsSpreadMul: 0.85,
+  slots: SIDEARM_SLOTS,
 };
 
 // ------------------------------------------------------------------ melee
@@ -206,6 +220,48 @@ export const SECONDARIES: GunDef[] = [SERVICE, WHISPER, G18, HANDCANNON, SIXER];
 export const ALL_WEAPONS: WeaponDef[] = [...PRIMARIES, ...SECONDARIES, ...MELEES];
 /** Every weapon by id. */
 export const WEAPONS: Record<string, WeaponDef> = Object.fromEntries(ALL_WEAPONS.map((w) => [w.id, w]));
+
+const suppressedGuns = new WeakMap<GunDef, GunDef>();
+/** The gun as it fires with its suppressor on: the gun itself otherwise. Reads its numbers live, so F4 tuning counts. */
+export function effectiveGun(def: GunDef, suppressed: boolean): GunDef {
+  if (!suppressed || !def.suppressor) return def;
+  let g = suppressedGuns.get(def);
+  if (!g) {
+    g = Object.create(def, {
+      damage: { get: () => def.suppressor!.damage, enumerable: true },
+      rangeMod: { get: () => def.suppressor!.rangeMod ?? def.rangeMod, enumerable: true },
+      spread: { get: () => def.suppressor!.spread ?? def.spread, enumerable: true },
+    }) as GunDef;
+    suppressedGuns.set(def, g);
+  }
+  return g;
+}
+
+/** Saved or sent choices, whatever they are: only guns that exist, with parts that fit them. */
+export function cleanAttachments(raw: unknown): GunAttachments {
+  const out: GunAttachments = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const g of [...PRIMARIES, ...SECONDARIES]) {
+    const want = Object.hasOwn(raw, g.id) ? (raw as Record<string, unknown>)[g.id] : null;
+    if (!want || typeof want !== 'object') continue;
+    const set: AttachmentSet = {};
+    for (const slot of ATT_SLOTS) {
+      const id = (want as Record<string, unknown>)[slot];
+      if (typeof id === 'string' && g.slots?.[slot]?.includes(id)) set[slot] = id;
+    }
+    if (Object.keys(set).length) out[g.id] = set;
+  }
+  return out;
+}
+
+/** What those choices put on this loadout (`att`: from cleanAttachments). */
+export function modsFor(loadout: WeaponDef[], att: GunAttachments): WeaponMods {
+  return {
+    suppressed: loadout.map((d) => att[d.id]?.barrel === SUPPRESSOR),
+    optic: loadout.map((d) => att[d.id]?.optic ?? ''),
+    rail: loadout.map((d) => att[d.id]?.rail ?? ''),
+  };
+}
 
 /** A player's loadout ids: [primary, secondary, melee]. */
 export type LoadoutIds = [string, string, string];

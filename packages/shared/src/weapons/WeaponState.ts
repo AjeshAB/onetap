@@ -1,4 +1,5 @@
-import type { FireMode, GunDef, MeleeDef, WeaponDef } from './defs.ts';
+import { effectiveGun, type FireMode, type GunDef, type MeleeDef, type WeaponDef } from './defs.ts';
+import { ATTACHMENTS, type WeaponMods } from './attachments.ts';
 import { COMBAT } from '../combat.ts';
 
 /**
@@ -20,6 +21,8 @@ export interface WeaponInput {
   alt: boolean;
   reload: boolean;
   toggleMode: boolean;
+  /** The laser or light is switched on (missing = on). */
+  railOn?: boolean;
   /** Desired loadout slot (0 = primary, 1 = secondary, 2 = melee). */
   slot: number;
 }
@@ -67,6 +70,11 @@ export interface WeaponState {
   ads: number;
   prevFire: boolean;
   prevAlt: boolean;
+  /** What is on each gun, per loadout slot (WeaponMods), and whether the laser / light is on. */
+  suppressed: boolean[];
+  optic: string[];
+  rail: string[];
+  railOn: boolean;
 }
 
 export interface GunShot {
@@ -90,7 +98,7 @@ export interface WeaponTickResult {
 
 const initAccuracy = (def: WeaponDef | undefined) => (def?.kind === 'gun' ? def.accuracy.init : 0);
 
-export function createWeaponState(loadout: WeaponDef[]): WeaponState {
+export function createWeaponState(loadout: WeaponDef[], mods?: WeaponMods): WeaponState {
   return {
     slot: 0,
     sprintPenalty: 0,
@@ -111,6 +119,10 @@ export function createWeaponState(loadout: WeaponDef[]): WeaponState {
     ads: 0,
     prevFire: false,
     prevAlt: false,
+    suppressed: loadout.map((_, i) => !!mods?.suppressed[i]),
+    optic: loadout.map((_, i) => mods?.optic[i] ?? ''),
+    rail: loadout.map((_, i) => mods?.rail[i] ?? ''),
+    railOn: true,
   };
 }
 
@@ -136,6 +148,9 @@ export function currentSpread(def: GunDef, st: WeaponState, ctx: MoveCtx): numbe
             : s.stand;
   let spread = term[0] + term[1] * f;
   if (s.unscoped) spread += s.unscoped * (1 - st.ads);
+  // A laser: tighter without aiming, less and less as you aim in.
+  const laser = st.railOn ? ATTACHMENTS[st.rail[st.slot]!]?.hipSpreadMul : undefined;
+  if (laser) spread *= 1 - (1 - laser) * (1 - st.ads);
   return spread * sprintMul * (1 - st.ads * (1 - def.adsSpreadMul));
 }
 
@@ -166,6 +181,7 @@ export function tickWeapon(
   const altPressed = inp.alt && !st.prevAlt;
   st.prevFire = inp.fire;
   st.prevAlt = inp.alt;
+  st.railOn = inp.railOn ?? true;
   st.time += dt;
   dropPunch(st, dt);
   st.sprintPenalty = ctx.sprinting
@@ -194,7 +210,7 @@ export function tickWeapon(
   if (def.kind === 'melee') return tickMelee(def, st, inp, altPressed, out);
 
   // ---- gun ----
-  const s = st.slot, g = def;
+  const s = st.slot, g = effectiveGun(def, !!st.suppressed[s]);
   // Bolt snipers drop out of the scope until the next round is chambered (CS AWP/Scout).
   const scopeBlocked = !!g.unscopeOnShot && st.cooldown > 0 && st.lastFire > 0;
   const adsTarget = inp.alt && st.reloading <= 0 && st.draw <= 0 && !scopeBlocked ? 1 : 0;
@@ -311,9 +327,9 @@ export function punchRad(st: WeaponState): { pitch: number; yaw: number } {
   return { pitch: st.punchPitch * DEG, yaw: st.punchYaw * DEG };
 }
 
-/** The gun in hand (null: a knife). */
+/** The gun in hand as it fires, its suppressor counted (null: a knife). */
 export function gunInHand(loadout: WeaponDef[], st: WeaponState): GunDef | null {
   const d = loadout[st.slot];
-  return d?.kind === 'gun' ? d : null;
+  return d?.kind === 'gun' ? effectiveGun(d, !!st.suppressed[st.slot]) : null;
 }
 
