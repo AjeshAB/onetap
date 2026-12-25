@@ -1,0 +1,22 @@
+{
+  "name": "@blockops/server",
+  "version": "1.10.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts --dev",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@blockops/shared": "*",
+    "@colyseus/schema": "^5.0.53",
+    "colyseus": "^0.18.12"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0"
+  }
+}

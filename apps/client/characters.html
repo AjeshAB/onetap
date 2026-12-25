@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>One Tap Characters</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; }
+      canvas#c { display: block; width: 100%; height: 100%; }
+      #panel { position: fixed; left: 12px; top: 10px; background: rgba(0,0,0,.6); padding: 10px 12px; border-radius: 6px; font-size: 13px; line-height: 1.7; width: 250px; }
+      #panel b { color: #f0c24b; }
+      #panel label { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+      #panel select, #panel input[type=range] { width: 130px; }
+      #drop { margin-top: 6px; border: 1px dashed #888; border-radius: 4px; padding: 8px; text-align: center; color: #bbb; cursor: pointer; }
+      #drop.over { border-color: #f0c24b; color: #f0c24b; }
+      #msg { color: #ff8a7a; min-height: 1em; }
+      .acts { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+      .acts button { font: 12px inherit; padding: 3px 7px; cursor: pointer; }
+      .acts button.on { background: #f0c24b; }
+      #skin { image-rendering: pixelated; width: 128px; height: 128px; background: repeating-conic-gradient(#333 0 25%, #444 0 50%) 0 0 / 16px 16px; display: block; margin-top: 6px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="panel">
+      <b>One Tap Characters</b> · dev viewer<br />
+      Drag to orbit · scroll to zoom
+      <label>Pose <select id="pose"></select></label>
+      <label>Weapon <select id="weapon"></select></label>
+      <label>Aim pitch <input id="pitch" type="range" min="-80" max="80" value="0" /></label>
+      <label>Turn <input id="turn" type="checkbox" /></label>
+      <label>Hitboxes <input id="hit" type="checkbox" /></label>
+      <div class="acts"><button id="a-fire">Fire</button><button id="a-reload">Reload</button><button id="a-slash">Slash</button><button id="a-stab">Stab</button><button id="a-switch">Switch</button></div>
+      <label>Slim arms (custom) <input id="slim" type="checkbox" /></label>
+      <div id="drop">Drop a skin PNG here (or click)</div>
+      <input id="file" type="file" accept="image/png" hidden />
+      <div id="msg"></div>
+      <canvas id="skin" width="64" height="64"></canvas>
+    </div>
+    <script type="module" src="/src/tools/characters.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,212 @@
+/* Replays (docs/design/REPLAYS.md): the REPLAYS tab of the tablet, and the controls over one that's playing. */
+
+/* The match as a strip: kills stand up in white, taller for several in a row; deaths hang down in red. */
+.rp-strip { position: relative; display: block; height: 26px; }
+.rp-strip::before { content: ''; position: absolute; left: 0; right: 0; top: 60%; height: 1px; background: rgba(236, 235, 232, 0.16); }
+.rp-strip i { position: absolute; width: 2px; margin-left: -1px; }
+.rp-strip i.kill { bottom: 40%; height: calc(18% + var(--n) * 8%); background: var(--ink); }
+.rp-strip i.death { top: calc(60% + 1px); height: 26%; background: var(--red-500); }
+
+/* ---------- the tab ---------- */
+.rp-tab { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr) auto; gap: 14px 16px; flex: 1; min-height: 0; height: 100%; padding-top: 6px; }
+.rp-main, .rp-side { min-height: 0; display: flex; flex-direction: column; }
+.rp-head { display: flex; justify-content: space-between; padding-right: 4px; }
+.rp-kept { letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+.rp-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+.rp-row { display: grid; grid-template-columns: 72px minmax(120px, 1.1fr) minmax(0, 1.5fr) 86px 40px; align-items: center; gap: 14px; flex: none; padding: 6px 12px 6px 6px; border: 2px solid var(--line); border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.rp-row:hover { border-color: rgba(236, 235, 232, 0.3); background: rgba(255, 255, 255, 0.06); }
+.rp-row.on { border-color: var(--red-500); background: rgba(216, 66, 58, 0.12); }
+.rp-row img { width: 72px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px; }
+.rp-what, .rp-end { display: grid; gap: 3px; min-width: 0; }
+.rp-what b { font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.rp-what small { overflow: hidden; color: var(--dim); font-size: 11.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.rp-end b { font-size: 11px; letter-spacing: 0.12em; }
+.rp-end small { color: var(--dim); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-end.lost b, .rp-hero small.lost { color: var(--red-300); }
+.rp-end.left b, .rp-hero small.left { color: var(--dim); }
+.rp-len { color: var(--dim); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* The bar along the bottom: recording and files on the left, what you can do with the match you've picked on the right, under it. All one height. */
+.rp-bar { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto 320px; grid-template-rows: 58px; gap: 8px; }
+.rp-tab.none .rp-bar { grid-template-columns: minmax(0, 1fr) auto; }
+.rp-bar .rp-open { margin-right: 8px; }
+.rp-tab.none .rp-open { margin-right: 0; }
+.rp-rec { display: flex; align-items: center; gap: 16px; padding: 0 16px 0 20px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background 0.12s; }
+.rp-rec:hover { background: rgba(255, 255, 255, 0.075); }
+.rp-rec > span { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.rp-rec b { font-size: 13px; letter-spacing: 0.14em; }
+.rp-rec small { overflow: hidden; color: var(--dim); font-size: 12px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.rp-rec.on small { color: #c9c8c4; }
+/* The light on a camera: a ring when it's off, lit when it's on. */
+.rp-dot { position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--dim); }
+.rp-rec.on .rp-dot { background: var(--red-500); box-shadow: 0 0 10px rgba(216, 66, 58, 0.8); }
+.rp-rec.on .rp-dot::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--red-500); animation: rp-live 2s ease-out infinite; }
+@keyframes rp-live { from { transform: scale(1); opacity: 0.8; } 70%, to { transform: scale(2.3); opacity: 0; } }
+.rp-tool { display: grid; align-content: center; justify-items: center; gap: 5px; min-width: 64px; padding: 0 10px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--line); color: #c9c8c4;
+  font: inherit; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; white-space: nowrap; cursor: pointer; transition: background 0.12s, color 0.12s; }
+.rp-tool:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.rp-tool:active:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+.rp-tool svg { width: 20px; height: 20px; }
+.rp-tool:disabled { opacity: 0.4; cursor: default; }
+.rp-tool.armed, .rp-tool.armed:hover { background: var(--red-500); box-shadow: none; color: #fff; }
+.rp-bar button:focus-visible, .rp-empty button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rp-acts { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: 58px; gap: 8px; }
+.rp-acts .rp-watch { height: 58px; min-height: 0; padding: 0 12px 0 7px; }
+.rp-acts .rp-watch > span { display: grid; gap: 1px; min-width: 0; }
+.rp-acts .rp-watch small { display: block; }
+.rp-acts .rp-watch:disabled { opacity: 0.6; filter: saturate(0.25); }
+.rp-note { grid-column: 1 / -1; margin: 0; color: var(--red-300); font-size: 12px; font-weight: 600; }
+
+/* Nothing here yet: what a replay is, over a picture of the game, with a real timeline along the bottom. */
+.rp-empty { grid-column: 1 / -1; position: relative; min-height: 0; overflow: hidden; border-radius: 6px; background: #0c0d0f; box-shadow: inset 0 0 0 1px var(--line); }
+.rp-empty > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; animation: rp-drift 40s ease-in-out infinite alternate; }
+@keyframes rp-drift { from { transform: scale(1.02); } to { transform: scale(1.12) translate(-1.5%, 1%); } }
+.rp-empty::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(9, 9, 11, 0.9) 8%, rgba(9, 9, 11, 0.55) 48%, transparent 78%), linear-gradient(0deg, rgba(9, 9, 11, 0.95) 6%, transparent 46%); }
+.rp-pitch { position: absolute; z-index: 2; left: 38px; top: 50%; width: min(440px, 60%); transform: translateY(-68%); }
+.rp-pitch h3 { margin: 0 0 10px; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.02; letter-spacing: 0.03em; text-wrap: balance; }
+.rp-pitch p { margin: 0 0 22px; color: #d3d2ce; font-size: 15px; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
+.rp-pitch .pt-go { width: 290px; }
+.rp-pitch .rp-dot { width: 16px; height: 16px; background: #fff; box-shadow: none; }
+.rp-sample { position: absolute; z-index: 2; left: 38px; right: 38px; bottom: 26px; pointer-events: none; }
+.rp-cut { position: absolute; left: 0; bottom: 100%; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border-radius: 3px 3px 0 0; background: var(--red-500); color: #fff; font-style: normal; font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: 0.12em; white-space: nowrap; }
+.rp-cut svg { width: 13px; height: 13px; stroke-width: 2.4; }
+.rp-sample .ry-knob { left: 0; animation: rp-knob 16s linear infinite; }
+.rp-sample .ry-done { width: 0; animation: rp-done 16s linear infinite; }
+@keyframes rp-knob { from { left: 0; } to { left: 100%; } }
+@keyframes rp-done { from { width: 0; } to { width: 100%; } }
+
+.rp-hero { position: relative; flex: 1 1 130px; min-height: 90px; max-height: 190px; overflow: hidden; border: 2px solid var(--line); border-radius: 6px; }
+.rp-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(7, 7, 9, 0.92)); }
+.rp-hero-t { position: absolute; left: 14px; right: 14px; bottom: 11px; z-index: 1; display: grid; gap: 4px; }
+.rp-hero-t small { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; }
+.rp-hero-t h3 { margin: 0; font-size: 24px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
+.rp-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 14px; }
+.rp-nums div { padding: 7px 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.04); text-align: center; }
+.rp-nums dt { color: var(--dim); font-size: 9px; font-weight: 800; letter-spacing: 0.14em; }
+.rp-nums dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-best { flex: 2 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.rp-best button { display: grid; grid-template-columns: 38px auto minmax(0, 1fr); align-items: baseline; gap: 8px; flex: none; padding: 7px 10px; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.04); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.rp-best button:not(:disabled):hover { background: rgba(216, 66, 58, 0.25); }
+.rp-best button:disabled { cursor: default; opacity: 0.6; }
+.rp-best time { color: var(--dim); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-best b { font-size: 12px; letter-spacing: 0.08em; white-space: nowrap; }
+.rp-best small { overflow: hidden; color: var(--dim); font-size: 11px; font-weight: 600; text-align: right; white-space: nowrap; text-overflow: ellipsis; }
+.rp-dim, .rp-old { margin: 0; color: var(--dim); font-size: 12px; font-weight: 600; line-height: 1.4; }
+.rp-old { margin-bottom: 10px; color: var(--red-300); }
+@media (max-width: 1100px) {
+  .rp-tab { grid-template-columns: minmax(0, 1fr) 270px; }
+  .rp-bar { grid-template-columns: minmax(0, 1fr) auto 270px; }
+  .rp-tool { min-width: 54px; padding: 0 6px; }
+  .rp-row { grid-template-columns: 56px minmax(100px, 1fr) minmax(0, 1fr) 80px 38px; gap: 10px; }
+  .rp-row img { width: 56px; }
+}
+
+/* ---------- over a replay ---------- */
+/* (The line with its icons is also on the empty tab: nothing about it asks for #replay.) */
+#replay { position: fixed; inset: 0; z-index: 46; color: var(--ink); }
+#replay svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ry-stage { position: absolute; inset: 0; }
+.ry-top, .ry-bottom { position: absolute; left: 0; right: 0; transition: opacity 0.18s; }
+.ry-top { top: 0; display: flex; align-items: center; gap: 18px; padding: 14px 20px 34px; background: linear-gradient(180deg, rgba(9, 9, 11, 0.8), transparent); pointer-events: none; }
+.ry-top button { pointer-events: auto; }
+.ry-bottom { bottom: 0; padding: 60px 26px 16px; background: linear-gradient(0deg, rgba(9, 9, 11, 0.94) 45%, transparent); }
+#replay.idle { cursor: none; }
+#replay.idle .ry-top, #replay.idle .ry-bottom, #replay.making .ry-top, #replay.making .ry-bottom { opacity: 0; pointer-events: none; }
+#replay.idle .ry-top button, #replay.making .ry-top button { pointer-events: none; }
+#replay button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 12px; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.07); color: var(--ink);
+  font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; white-space: nowrap; cursor: pointer; }
+#replay button:hover { background: rgba(255, 255, 255, 0.17); }
+#replay button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ry-title { display: grid; gap: 2px; text-shadow: var(--shadow); }
+.ry-title b { font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; }
+.ry-title small { color: #c9c8c4; font-size: 12px; font-weight: 600; }
+
+/* The line: kills above it, deaths below (ReplayMarks.ts). The track runs through the middle of 72 px. */
+.ry-line { position: relative; height: 72px; margin-bottom: 6px; cursor: pointer; touch-action: none; }
+.ry-track { position: absolute; left: 0; right: 0; top: 38px; height: 5px; border-radius: 1px; background: rgba(236, 235, 232, 0.24); }
+.ry-line:hover .ry-track { background: rgba(236, 235, 232, 0.34); }
+.ry-done { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: var(--ink); }
+.ry-knob { position: absolute; z-index: 3; top: 50%; width: 5px; height: 19px; margin: -9.5px 0 0 -2.5px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 2px rgba(9, 9, 11, 0.9); }
+.ry-range { position: absolute; z-index: 2; top: -36px; bottom: -28px; border-radius: 2px; background: rgba(216, 66, 58, 0.2); box-shadow: inset 0 0 0 2px var(--red-500); pointer-events: none; }
+.ry-range em { position: absolute; top: 0; bottom: 0; width: 10px; background: var(--red-500); cursor: ew-resize; pointer-events: auto; }
+.ry-range em::after { content: ''; position: absolute; left: 4px; top: 50%; width: 2px; height: 16px; margin-top: -8px; background: rgba(255, 255, 255, 0.75); }
+.ry-range .a { left: -10px; border-radius: 3px 0 0 3px; }
+.ry-range .b { right: -10px; border-radius: 0 3px 3px 0; }
+
+.ry-marks { position: absolute; inset: 0; }
+.mk-b { position: absolute; display: flex; align-items: center; justify-content: center; gap: 3px; width: 24px; height: 24px; margin-left: -12px; border-radius: 4px; background: #26282d; color: var(--ink); box-shadow: 0 0 0 1px rgba(236, 235, 232, 0.22), 0 2px 6px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s, background 0.12s; }
+.mk-b.many { width: 40px; margin-left: -20px; }
+.mk-b.kill { top: 6px; }
+.mk-b.death { top: 47px; background: #5a1c1e; color: #ffd9d5; box-shadow: 0 0 0 1px rgba(236, 122, 112, 0.45), 0 2px 6px rgba(0, 0, 0, 0.5); }
+.mk-b.multi { background: var(--ink); color: #17181b; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); }
+/* A small foot, pointing at the moment */
+.mk-b::after { content: ''; position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px; background: inherit; transform: rotate(45deg); }
+.mk-b.kill::after { bottom: -2.5px; }
+.mk-b.death::after { top: -2.5px; }
+.mk-b b { font-size: 14px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+#replay .mk, .mk { position: relative; z-index: 1; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mk-b:hover { z-index: 4; transform: scale(1.18); }
+.mk-b.on { z-index: 3; transform: scale(1.22); }
+.mk-b.kill.on { background: #fff; color: #17181b; }
+.mk-b.death.on { background: var(--red-500); color: #fff; }
+/* Kills in a row: from the first to the last */
+.mk-span { position: absolute; z-index: 1; top: 38px; height: 5px; background: #fff; pointer-events: none; }
+
+.ry-tip { position: absolute; z-index: 6; bottom: 100%; margin-bottom: 4px; padding: 6px 10px; border-radius: 4px; background: #18191d; box-shadow: 0 0 0 1px var(--line-2), 0 8px 24px rgba(0, 0, 0, 0.6); font-size: 12px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.ry-tip b { font-variant-numeric: tabular-nums; }
+.ry-tip.what { display: grid; gap: 6px; padding: 9px 13px 10px; }
+.ry-tip.what b { font-size: 12px; letter-spacing: 0.14em; }
+.ry-tip span { display: grid; grid-template-columns: 32px 16px 54px auto; align-items: center; gap: 8px; }
+.ry-tip time { color: var(--dim); font-variant-numeric: tabular-nums; }
+.ry-tip-i { display: grid; }
+.ry-tip .death .ry-tip-i { color: var(--red-300); }
+.ry-tip img { width: 54px; height: 18px; object-fit: contain; }
+.ry-tip em { font-style: normal; font-weight: 700; }
+.ry-tip small { color: var(--dim); }
+
+.ry-row { display: flex; align-items: center; gap: 8px; }
+#replay .ry-play { width: 52px; background: var(--ink); color: #18191d; }
+#replay .ry-play:hover { background: #fff; }
+.ry-time { margin: 0 10px; color: #b9b9bd; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ry-time b { color: #fff; }
+.ry-now { flex: 1; color: var(--ink); font-size: 13px; font-weight: 800; letter-spacing: 0.14em; }
+.ry-keys { margin-right: 8px; color: #a5a6ab; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ry-keys kbd, .ry-clipbar kbd { display: inline-block; min-width: 18px; margin: 0 2px 0 6px; padding: 1px 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); color: var(--ink); font-family: inherit; font-size: 10px; font-weight: 700; line-height: 1.5; text-align: center; }
+.ry-clipbar kbd { margin: 0; }
+#replay .ry-speed { min-width: 56px; font-size: 14px; letter-spacing: 0; }
+#replay .ry-speed.on { color: #18191d; background: var(--ink); }
+#replay.clipping .ry-clip { background: var(--red-500); color: #fff; }
+.ry-clipbar { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.ry-what { display: grid; gap: 1px; margin-right: 12px; }
+.ry-what b { font-size: 12px; letter-spacing: 0.14em; }
+.ry-what small { color: #c9c8c4; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ry-hud { display: flex; align-items: center; gap: 9px; margin-left: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ry-hud input { flex: none; position: relative; width: 40px; height: 22px; margin: 0; appearance: none; border-radius: 999px; background: rgba(0, 0, 0, 0.4); box-shadow: inset 0 0 0 2px var(--line-2); cursor: pointer; transition: background 0.12s; }
+.ry-hud input::after { content: ''; position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--dim); transition: transform 0.12s, background 0.12s; }
+.ry-hud input:checked { background: rgba(216, 66, 58, 0.3); box-shadow: inset 0 0 0 2px var(--red-500); }
+.ry-hud input:checked::after { transform: translateX(18px); background: #fff; }
+.ry-sp { flex: 1; }
+#replay .ry-make { padding: 0 20px; background: var(--red-500); color: #fff; }
+#replay .ry-make:hover { background: #e4564e; }
+.ry-making { position: absolute; left: 50%; bottom: 42px; transform: translateX(-50%); }
+.ry-making > div { display: grid; grid-template-columns: 300px auto; align-items: center; gap: 4px 20px; padding: 14px 16px 14px 20px; border-radius: 6px; background: #18191d; box-shadow: 0 0 0 2px var(--line-2), 0 14px 40px rgba(0, 0, 0, 0.6); }
+.ry-making b { font-size: 13px; letter-spacing: 0.14em; }
+.ry-making small { grid-column: 1; color: var(--dim); font-size: 12px; font-weight: 600; }
+.ry-making button { grid-column: 2; grid-row: 1 / 4; }
+.ry-bar { grid-column: 1; height: 6px; margin-top: 6px; border-radius: 1px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ry-bar i { display: block; width: 0; height: 100%; background: var(--red-500); }
+.ry-said { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); padding: 10px 18px; border-radius: 4px; background: #18191d; box-shadow: 0 0 0 2px var(--line-2); font-size: 13px; font-weight: 700; }
+@media (max-width: 1050px) { .ry-keys { display: none; } }
+
+/* The HUD in a replay: no ping and no keys to press, and it stands still when the picture does */
+.replaying #room-badge, .replaying #death-card .dc-keys, .replaying .sb-hint { display: none; }
+body.replaying:has(#replay.paused) #hud :not(#scoretab, #scoretab *) { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ry-top, .ry-bottom, .mk-b { transition: none; }
+  .rp-empty > img, .rp-rec.on .rp-dot::after { animation: none; }
+  .rp-sample .ry-knob { left: var(--at); animation: none; }
+  .rp-sample .ry-done { width: var(--at); animation: none; }
+}

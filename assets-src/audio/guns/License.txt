@@ -1,0 +1,41 @@
+Recordings of guns and knives being handled, used by BlockOps (cut, dried out and given weight by scripts/gun-foley.py)
+
+All from Freesound (its high quality previews), all Creative Commons Zero, CC0 1.0:
+
+ak47.mp3             an AK-47 unloaded and reloaded, by serøutōnin--deprivəd, https://freesound.org/s/674742/
+rpk_charge.mp3       "Wasr RPK Charge Back1", by Pjkasinski3, https://freesound.org/s/171632/
+m16.mp3              an M16 reloaded while empty, full sequence, by serøutōnin--deprivəd, https://freesound.org/s/725397/
+ar15.mp3             "AR15 Various Sounds", by wadaltmon, https://freesound.org/s/263513/
+ar15_magazine.mp3    "AR15 M4 Gun Hardware Magazine Movement Sounds", by jackthemurray, https://freesound.org/s/393732/
+rifle_reload.mp3     "Assault Rifle Reload", by qubodup, https://freesound.org/s/815879/
+uzi.mp3              an Uzi reloaded while empty, full sequence, by serøutōnin--deprivəd, https://freesound.org/s/677160/
+glock_magazine.mp3   a Glock's magazine out and in, three takes, by serøutōnin--deprivəd, https://freesound.org/s/854460/
+pistol_magazine.mp3  "Handgun / Pistol Removing Mag and Inserting Mag Foley", by e9118586020, https://freesound.org/s/456195/
+pistol_slide.mp3     "Pocket Pistol Slide rack", by mahecic, https://freesound.org/s/803266/
+pistol_big.mp3       "PistolReloadSound", by MaximBomba, https://freesound.org/s/432139/
+revolver_reload.mp3  "Revolver reloading_1", by o_ciz, https://freesound.org/s/475421/
+cylinder_turn.mp3    "Revolver Cylinder Turn - Remington 1875", by Guy_Personface, https://freesound.org/s/795318/
+revolver_hammer.mp3  "Weapon_Revolver_Hammer_Mono", by Nox_Sound, https://freesound.org/s/540065/
+shotgun_pump.mp3     "Pump Action Shotgun Cycle", by Zott820, https://freesound.org/s/370344/
+shotgun_shells.mp3   "shotgun sounds", by lensflare8642, https://freesound.org/s/145209/
+mosin.mp3            "Mosin Nagant Bolt Action Cycle", by Zott820, https://freesound.org/s/370345/
+browning_bolt.mp3    "BrowningABolt_Action", by MHockett, https://freesound.org/s/249161/
+mauser.mp3           "Mauser 98k - bolt-action mechanism sound", by Walking.With.Microphones, https://freesound.org/s/802673/
+rifle_handling.mp3   a rifle moved around and handled, by serøutōnin--deprivəd, https://freesound.org/s/725403/
+holster.mp3          a pistol holstered and unholstered, by serøutōnin--deprivəd, https://freesound.org/s/755986/
+dry_fire.mp3         "Dry Fire", by brianhanson2nd, https://freesound.org/s/171211/
+hull_drop.mp3        "12 guage shotgun shell drop", by MrGungus, https://freesound.org/s/773860/
+butterfly.mp3        "Butterfly Knife", by funkyboiii123, https://freesound.org/s/853769/
+butterfly_click.mp3  "Ballisong Click", by supersound23, https://freesound.org/s/431533/
+wood.mp3             "Chopping wood 02", by micahlg, https://freesound.org/s/421929/
+swishes.mp3          "Several low fast swooshes", by Danjocross, https://freesound.org/s/507470/
+sword_swishes.mp3    "R26-28-Sword Whooshes", by craigsmith, https://freesound.org/s/481951/
+stabs.mp3            "Porre_Stabbing_Knife_Various" (a leek), by LamaMakesMusic, https://freesound.org/s/403532/
+body_stab.mp3        "Large Swede Stab with Whoosh", by minituffy, https://freesound.org/s/385966/
+stone_hit.mp3        "Stone hit", by CamoMano, https://freesound.org/s/431019/
+knife_jab.mp3        "Knife jab to steel", by nicktermer, https://freesound.org/s/259547/
+
+Each one's licence was read on its own page on 2026-12-23. CC0 asks for no credit; the people who recorded them get it anyway. Thank you!
+
+License: Creative Commons Zero, CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/

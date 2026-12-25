@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>One Tap Map Viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #info { position: fixed; left: 12px; top: 10px; background: rgba(0,0,0,.55); padding: 8px 12px; border-radius: 6px; font-size: 13px; line-height: 1.6; }
+      #info b { color: #f0c24b; }
+      kbd { background: rgba(255,255,255,.16); border-radius: 3px; padding: 0 5px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="info">
+      <b>One Tap Map Viewer</b> · <span id="name"></span><br />
+      Drag to orbit · right-drag to pan · scroll to zoom<br />
+      <kbd>T</kbd> top-down · <kbd>R</kbd> roofs on/off · <kbd>L</kbd> labels · <kbd>1</kbd>–<kbd>6</kbd> eye-level views<br />
+      <kbd>F</kbd> walk it (WASD, Shift sprint, Space jump, C crouch) · <kbd>F</kbd> again = next spawn · <kbd>G</kbd> back to orbit
+    </div>
+    <script type="module" src="/src/tools/mapview.ts"></script>
+  </body>
+</html>

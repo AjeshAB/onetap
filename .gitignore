@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+# Blender autosaves
+*.blend1
+.tunnel.log
+# What scripts/hands makes (pictures, its own Chrome profile)
+scripts/hands/out/
+__pycache__/

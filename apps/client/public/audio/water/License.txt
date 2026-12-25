@@ -1,0 +1,20 @@
+Water recordings used by BlockOps (cut and evened out by scripts/water-takes.py)
+
+watersplash.ogg
+  "splash7.wav" by tran5ient, https://freesound.org/people/tran5ient/sounds/190080/
+  CC0 1.0. Taken from VoxeLibre (mods/ITEMS/mcl_fishing, credited in its README.txt)
+
+deep_water_footsteps.mp3
+  from "deep water footsteps.wav" by bruno.auzet, https://freesound.org/people/bruno.auzet/sounds/553863/
+  CC0 1.0. 44 seconds of it (Freesound's high quality preview)
+
+The rest are Freesound's high quality previews too, all CC0 1.0:
+pool_jumps.mp3    three jumps into a pool, by Nox_Sound, https://freesound.org/s/585744/
+big_splash.mp3    by felix.blume, https://freesound.org/s/434978/
+cannonball.mp3    by tbsounddesigns, https://freesound.org/s/530152/
+jump_in.mp3       by NIkhill Kumar, https://freesound.org/s/320330/
+step_out.mp3      stepping out of a pool, by kyles, https://freesound.org/s/637948/
+bath.mp3          25 seconds of a bathtub, by thaighaudio, https://freesound.org/s/351412/
+
+License: Creative Commons Zero, CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/

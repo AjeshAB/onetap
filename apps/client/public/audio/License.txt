@@ -1,0 +1,190 @@
+Guns, knives and the ship in BlockOps: shots.mp3 (gunshots), guns.mp3 (reloads, bolts, knives, impacts) and ship.mp3 (everything on the map
+Meridian) are cut from these recordings.
+The hit, headshot and kill sounds in guns.mp3 are BlockOps' own.
+
+All from Freesound, all Creative Commons Zero, CC0 1.0:
+
+shots.mp3
+  "Izhmash Saiga MK Ver. 030", by areniporgen, https://freesound.org/s/698984/
+  "AR15 rifle shot", by michorvath, https://freesound.org/s/427596/
+  "FN SCAR-H 7.62x51mm NATO Rifle", by AugustSandberg, https://freesound.org/s/231245/
+  "50 cal shot", by ajhartman42295, https://freesound.org/s/668071/
+  "Blaser R8 close shots (clipped)", by moosegravy, https://freesound.org/s/431838/
+  "Rifle kaliber 6.5-55 compressed the spike 12 dB", by straget, https://freesound.org/s/410552/
+  "20 gauge shotgun gunshot", by michorvath, https://freesound.org/s/427595/
+  "Shot Gun - 12 Gauge- Fire Four Shots Quickly", by mrrap4food, https://freesound.org/s/619041/
+  "gun_.22mm_7.5mm_9mm_close_single_shots_m10", by johanwestling, https://freesound.org/s/377786/
+  "PS 90", by AugustSandberg, https://freesound.org/s/231246/
+  "9mm Pistol Gunshots", by DledeSOUND, https://freesound.org/s/731942/
+  "9mm pistol shot", by michorvath, https://freesound.org/s/427592/
+  "Revolver calibre 38 - dois disparos", by reishugo, https://freesound.org/s/346905/
+  "Desert Eagle .50", by AugustSandberg, https://freesound.org/s/231243/
+  "Weapon_Revolver_Shots_Stereo", by Nox_Sound, https://freesound.org/s/541818/
+  "Silenced Sniper Rifle", by qubodup, https://freesound.org/s/182815/
+  "Machine gun firing 2", by barryshamir, https://freesound.org/s/834244/
+  "50 Cal MG", by qubodup, https://freesound.org/s/239138/
+  "Autocannon Three Shot Burst", by qubodup, https://freesound.org/s/854186/
+
+guns.mp3
+  "AK-47 Assault Rifle being unloaded and reloaded", by serøutōnin--deprivəd, https://freesound.org/s/674742/
+  "Wasr RPK Charge Back1", by Pjkasinski3, https://freesound.org/s/171632/
+  "An M16 Rifle being reloaded while empty; full sequence", by serøutōnin--deprivəd, https://freesound.org/s/725397/
+  "AR15 Various Sounds", by wadaltmon, https://freesound.org/s/263513/
+  "AR15 M4 Gun Hardware Magazine Movement Sounds", by jackthemurray, https://freesound.org/s/393732/
+  "Assault Rifle Reload", by qubodup, https://freesound.org/s/815879/
+  "Uzi submachine gun being reloaded while empty. Full sequence", by serøutōnin--deprivəd, https://freesound.org/s/677160/
+  "A Glock handgun having its magazine removed and re-inserted // 3 takes", by serøutōnin--deprivəd, https://freesound.org/s/854460/
+  "Handgun / Pistol Removing Mag and Inserting Mag Foley", by e9118586020, https://freesound.org/s/456195/
+  "Pocket Pistol Slide rack", by mahecic, https://freesound.org/s/803266/
+  "PistolReloadSound", by MaximBomba, https://freesound.org/s/432139/
+  "Revolver reloading_1(gun, pistol, weapon, metal)", by o_ciz, https://freesound.org/s/475421/
+  "Revolver Cylinder Turn - Remington 1875", by Guy_Personface, https://freesound.org/s/795318/
+  "Weapon_Revolver_Hammer_Mono", by Nox_Sound, https://freesound.org/s/540065/
+  "Pump Action Shotgun Cycle", by Zott820, https://freesound.org/s/370344/
+  "shotgun sounds", by lensflare8642, https://freesound.org/s/145209/
+  "Mosin Nagant Bolt Action Cycle", by Zott820, https://freesound.org/s/370345/
+  "BrowningABolt_Action", by MHockett, https://freesound.org/s/249161/
+  "Mauser 98k - bolt-action mechanism sound", by Walking.With.Microphones, https://freesound.org/s/802673/
+  "A rifle being moved around and handled w/ magazine removals", by serøutōnin--deprivəd, https://freesound.org/s/725403/
+  "A pistol or revolver being holstered/unholstered; 3 takes", by serøutōnin--deprivəd, https://freesound.org/s/755986/
+  "Dry Fire", by brianhanson2nd, https://freesound.org/s/171211/
+  "12 guage shotgun shell drop", by MrGungus, https://freesound.org/s/773860/
+  "Butterfly Knife", by funkyboiii123, https://freesound.org/s/853769/
+  "Ballisong Click", by supersound23, https://freesound.org/s/431533/
+  "Chopping wood 02", by micahlg, https://freesound.org/s/421929/
+  "Several low fast swooshes", by Danjocross, https://freesound.org/s/507470/
+  "R26-28-Sword Whooshes", by craigsmith, https://freesound.org/s/481951/
+  "Porre_Stabbing_Knife_Various", by LamaMakesMusic, https://freesound.org/s/403532/
+  "Large Swede Stab with Whoosh", by minituffy, https://freesound.org/s/385966/
+  "Stone hit", by CamoMano, https://freesound.org/s/431019/
+  "Knife jab to steel", by nicktermer, https://freesound.org/s/259547/
+
+ship.mp3
+  "ship horn very close", by tierrafilm, https://freesound.org/s/420716/
+  "Foghorn up close", by richwise, https://freesound.org/s/806021/
+  "Waves crashing into sea wall, Freshwater Bay, Isle of Wight", by richwise, https://freesound.org/s/847909/
+  "Waves Crashing Against Wall/Breakwater.wav", by Ali_6868, https://freesound.org/s/384359/
+  "Ocean wave crushing into the rocks. Aquatic Sound.", by felix.blume, https://freesound.org/s/155895/
+  "Waves, in cave gurgling, low frequencies, water, PEI, 2011.wav", by TRP, https://freesound.org/s/577328/
+  "Raging Ocean from the Cliffside in Big Lagoon, CA 2", by CVLTIV8R, https://freesound.org/s/859143/
+  "metallic barge bow.wav", by bruno.auzet, https://freesound.org/s/570927/
+  "water rushing into storm drain 02 (seamless)", by msx2plus, https://freesound.org/s/678353/
+  "water-draining-off-roof.wav", by 1888software, https://freesound.org/s/539594/
+  "storm_sea_close.WAV", by frodeims, https://freesound.org/s/616222/
+  "Storm wind whistling through harbour boat masts.wav", by dangale, https://freesound.org/s/463373/
+  "2024-02-29: (binaural) Tokyo-Kyushu Ferry cabin while underway in squall (amplified)", by chromakei, https://freesound.org/s/751841/
+  "liner cabin creaks and groans.WAV", by phonoflora, https://freesound.org/s/500148/
+  "Large ship engine running recorded in cabin", by timsc, https://freesound.org/s/274490/
+  "pluie int container", by nicotep, https://freesound.org/s/725818/
+  "SFX_GEOFON-METAL-SQUEAK-FERRY-DOCK_4824_06", by pblzr, https://freesound.org/s/785944/
+  "shipcreaks1.wav", by a user who has since left Freesound, https://freesound.org/s/113361/
+  "shipcreaks2.wav", by a user who has since left Freesound, https://freesound.org/s/113362/
+  "Long Metal Creak", by LoafDV, https://freesound.org/s/238289/
+  "Creaking Metal.wav", by Soapuel, https://freesound.org/s/489442/
+  "Metallic Groan", by hinchinbrook, https://freesound.org/s/496836/
+  "S33-10 Freight train car bumps & couples; steam & bell noise.wav", by craigsmith, https://freesound.org/s/675302/
+  "metal shop hoist chains thick rattle pull on track1.flac", by kyles, https://freesound.org/s/453383/
+  "freight train pass slow good detail creaky heavy metal2 close Loud Scrapes +stop start cars slam.flac", by kyles, https://freesound.org/s/453436/
+  "Closing large metal door-001", by AudioPapkin, https://freesound.org/s/814976/
+  "Metal Door Slam Heavy Reverb 1", by Sheyvan, https://freesound.org/s/570004/
+  "BangingOilTank.wav", by klakmart, https://freesound.org/s/108264/
+  "chain-rattle-large.aif", by alienistcog, https://freesound.org/s/124397/
+  "R16-33-Chains Dragging.wav", by craigsmith, https://freesound.org/s/486285/
+  "Footsteps On Metal", by IENBA, https://freesound.org/s/834029/
+  "Footsteps on Metal", by IENBA, https://freesound.org/s/698697/
+
+thunder.mp3
+  "200817 Thunder, pretty close crack 4pm.flac", by TRP, https://freesound.org/s/567945/
+  "230713 Thunder, close crack crash big, mixpre6 AT875r EM272s, Stratford ON 2am", by TRP, https://freesound.org/s/717907/
+  "Thunder big crack explosive close ms 77mel 190903.flac", by TRP, https://freesound.org/s/574412/
+  "thunder crack.wav", by cognito perceptu, https://freesound.org/s/347853/
+  "Thunder, Close", by Fission9, https://freesound.org/s/505113/
+  "230812 Thunder, med crack, rain stops dry rolling, Stratford 9am 2am", by TRP, https://freesound.org/s/717888/
+  "Thunder med crack roll 77mel 190414.flac", by TRP, https://freesound.org/s/574416/
+  "230405 Thunder DRY rolling crash big cracks distortion mic overload, roof, EM272s, Toronto 7am", by TRP, https://freesound.org/s/717844/
+  "Distant Thunder.wav", by Bansemer, https://freesound.org/s/648668/
+  "200930 Thunder, distant low rolling, after storm drips, roof 5pm.flac", by TRP, https://freesound.org/s/568969/
+  "thunder--long and rolling.wav", by Danjocross, https://freesound.org/s/164205/
+
+bones.mp3 (Meridian's skeletons)
+  "Skeletons bones dry wooden sticks hangers", by ChExi, https://freesound.org/s/848095/
+  "Many Driftwood Drop", by bassronin, https://freesound.org/s/771148/
+  "Small Stick Fall Soft", by bassronin, https://freesound.org/s/771151/
+  "Animal bone dragging on skull", by kabaalmaker, https://freesound.org/s/880097/
+  "Smaller Horn dropped on Stone floor", by kessir, https://freesound.org/s/264205/
+  "Breaking Bones.wav", by batman6661, https://freesound.org/s/181133/
+  "SoS_SpookySounds_BoneBreak01.wav", by soularitysound, https://freesound.org/s/365264/
+  "Human_Teeth_Biting_Chatter.wav", by LamaMakesMusic, https://freesound.org/s/403613/
+  "Jaw or teeth bite at air", by Wigglesworth, https://freesound.org/s/830093/
+  "peg leg.wav", by handmadebooks, https://freesound.org/s/457114/
+  "Wooden leg foley", by pushkin, https://freesound.org/s/855038/
+  "Steps boots on metal surface", by RFCaldas, https://freesound.org/s/749711/
+  "Clothes rustling when running", by xkeril, https://freesound.org/s/611276/
+  "Cloth flaps", by Maraboop, https://freesound.org/s/844390/
+  "Knife/sword swing", by spycrah, https://freesound.org/s/471097/
+  "Metal Scraping on Concrete", by a user who has since left Freesound, https://freesound.org/s/383794/
+  "Crowbar hits and dings", by lreeve, https://freesound.org/s/862892/
+  "Crowbar Drop 2 Rear.wav", by Starvolt, https://freesound.org/s/189221/
+  "Metal Sheet Cabinet Hit against 50cmx50cmx200cm hollow Part 1.wav", by breiti, https://freesound.org/s/342976/
+  "Foley_Creak_Wood_Floor_Sequence_Stereo", by Nox_Sound, https://freesound.org/s/822745/
+  "Tearing pieces of wood", by melle_teich, https://freesound.org/s/628398/
+  "Nutcracking Sound Effects (Crunching, Cracking, Bone crack)", by BorzSounds, https://freesound.org/s/843306/
+  "Bone crack", by shtran, https://freesound.org/s/512049/
+  "finger scratching metal", by RobSp1derp1g, https://freesound.org/s/615421/
+  "Foley_Leather_Stress_Mono.wav", by Nox_Sound, https://freesound.org/s/559079/
+  "shaking can filled with oatmeal, grains, or other granules", by ahriik, https://freesound.org/s/585795/
+  "fuse_burning_48khz.wav", by elonen, https://freesound.org/s/45650/
+  "S32-06 Dynamic fuse burning.wav", by craigsmith, https://freesound.org/s/675767/
+  "Metal thud.WAV", by DDT197, https://freesound.org/s/445775/
+  "Kicking_Dumpster.wav", by kmyers1316, https://freesound.org/s/344592/
+  "Metal Hit 2", by dslrguide, https://freesound.org/s/321482/
+  "kettlebell concrete drag metal rock stone earth.wav", by rsellick, https://freesound.org/s/545562/
+  "metal heavy drag concrete oil drum.wav", by kyles, https://freesound.org/s/452647/
+  "heavy_chain_211112-152243.WAV", by genel, https://freesound.org/s/611673/
+  "metal heavy dungeon heavy metal prison door unlatch open close thud rattle various int perspective on offmic +bg voices Logandan hostel kitchen.wav", by kyles, https://freesound.org/s/407321/
+  "metal gate open with anchor bar drag on concrete loud scrape and drop down hit resonate.flac", by kyles, https://freesound.org/s/450356/
+  "Metal_Hatch_Small_Open_03", by Rudmer_Rotteveel, https://freesound.org/s/718445/
+  "Blow in Card Tube01.wav", by SuzieHanna, https://freesound.org/s/676737/
+  "Yelling Eyoh in Empty Parking Garage", by qubodup, https://freesound.org/s/859347/
+
+kraken.mp3 (the kraken and the campaign on Meridian; with a few of the skeletons' recordings)
+  "G12-05-Camel Grunt.wav", by craigsmith, https://freesound.org/s/437937/
+  "S30-27 Camels grunt and call; birds in bg.wav", by craigsmith, https://freesound.org/s/675449/
+  "Cow mooing in south of France (Limousin)", by felix.blume, https://freesound.org/s/163727/
+  "Hippopotamus Sounds", by cmp1, https://freesound.org/s/759858/
+  "G38-16-Four Horse Snorts.wav", by craigsmith, https://freesound.org/s/437111/
+  "Ice - Lake fractures", by Vrymaa, https://freesound.org/s/737896/
+  "wet_leather_rub.wav", by j1987, https://freesound.org/s/677288/
+  "Wet Sourdough Starter Kneading", by marlonnnnnn, https://freesound.org/s/837964/
+  "Gore Tear 1", by MalikArsYasakani, https://freesound.org/s/814734/
+  "watermelon rip squelch", by MaddieCooper, https://freesound.org/s/739188/
+  "squishing gel between hands", by breadparticles, https://freesound.org/s/575333/
+  "Suction Cup", by michorvath, https://freesound.org/s/386885/
+  "Plunger Pop", by ralph.whitehead, https://freesound.org/s/342815/
+  "Hose gurgle long.wav", by Processaurus, https://freesound.org/s/594284/
+  "5 meters dive.wav", by bruno.auzet, https://freesound.org/s/529794/
+  "water drain from large metal sink gurgle pipe.flac", by kyles, https://freesound.org/s/452312/
+  "Water Splashes", by Phil25, https://freesound.org/s/207371/
+  "Metal Bend.wav", by pwausc1, https://freesound.org/s/118262/
+  "metal bender creaks clacks bending creaks harder.flac", by kyles, https://freesound.org/s/453330/
+  "S37-25 Car body crushed by machine; leaks and moans.wav", by craigsmith, https://freesound.org/s/675480/
+  "Metallic Groan", by hinchinbrook, https://freesound.org/s/496836/
+  "waves lap at small boat hull motorboat +distant birds.flac", by kyles, https://freesound.org/s/637980/
+  "Water drops_northern87", by northern87, https://freesound.org/s/369989/
+  "nailing.wav", by Mihacappy, https://freesound.org/s/850175/
+  "WOODBrk_Layered Cracking Thin Plywood Board Splinters x 7", by harrisonlace, https://freesound.org/s/873248/
+  "Wooden Planks Dropping on Concrete, Breaking Wood", by TheLittleCrow, https://freesound.org/s/589866/
+  "Large Bolt Cutter", by jameswrowles, https://freesound.org/s/516591/
+  "Metal Box Impacts 5 - Singles - Loose Lid - Rattles.wav", by alexanderdanner, https://freesound.org/s/625602/
+  "Metal Lid Close", by LordForklift, https://freesound.org/s/448392/
+  "ToolBox_Sounds", by MrWordsInferno, https://freesound.org/s/876457/
+  "Gate.wav", by dADDoiT, https://freesound.org/s/49763/
+  "S21-27 Fire hose.wav", by craigsmith, https://freesound.org/s/675571/
+  "TURB HELI SPINUP 01.wav", by LOVEBURD, https://freesound.org/s/329614/
+  "G36-21-Helicopter-Slow Idle.wav", by craigsmith, https://freesound.org/s/438604/
+  "Helicopter Start Airbus Helicopters H135 Christoph 63", by Borgory, https://freesound.org/s/522672/
+
+Each one's licence was read on its own page on 2026-12-23 (the ship's, the thunder's and the skeletons' on 2026-12-24, the kraken's on 2026-12-25). CC0 asks for no credit; the people who recorded them get it anyway. Thank you!
+
+License: Creative Commons Zero, CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/

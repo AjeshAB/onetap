@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>One Tap</title>
+    <!-- Fonts (owner): Black Ops One for the title, Chakra Petch (squared, military / tech) for everything else. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Chakra+Petch:wght@400;500;600;700&display=swap" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23f5c518'/><rect x='4' y='4' width='8' height='8' fill='%23131417'/></svg>" />
+  </head>
+  <body>
+    <!-- Loading: the tablet, in plain HTML + inline CSS so it shows before the game's code has even downloaded
+         (owner). Same size and place as the menu tablet, so it hands over without a jump. -->
+    <style>
+      #loading { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0a0a0c; font-family: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; color: #ecebe8; transition: opacity 0.35s ease; }
+      #loading.out { opacity: 0; pointer-events: none; }
+      #loading.in { opacity: 0; }
+      .ld-tab { position: relative; width: min(1160px, calc(100vw - 32px)); padding: 22px 26px; border-radius: 22px; box-sizing: border-box;
+        background: linear-gradient(160deg, #3a4048 0%, #2a2f36 45%, #22262c 100%);
+        box-shadow: inset 0 2px 0 #4c535d, inset 0 -3px 0 #16191d, inset 3px 0 0 #333941, inset -3px 0 0 #1b1f24, 0 30px 70px rgba(0, 0, 0, 0.55), 0 0 0 2px #121417; }
+      .ld-cam { position: absolute; top: 9px; left: 50%; width: 8px; height: 8px; margin-left: -4px; background: #0c0e10; border-radius: 2px; box-shadow: 0 0 0 2px #2f353c; }
+      .ld-screw { position: absolute; width: 6px; height: 6px; background: #4a515b; border-radius: 1px; box-shadow: inset -1px -1px 0 #23272c; }
+      .ld-screen { position: relative; overflow: hidden; height: min(680px, calc(100vh - 70px)); box-sizing: border-box; border-radius: 6px; padding: 12px 16px 16px; display: flex; flex-direction: column;
+        background: linear-gradient(180deg, #1b1c20, #131417); box-shadow: inset 0 0 0 2px #0b0b0c, inset 0 0 40px rgba(245, 197, 24, 0.05); }
+      .ld-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+        background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.35) 100%); }
+      .ld-brand-big span { color: #f5c518; }
+      .ld-mid { flex: 1; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; }
+      .ld-brand-big { font-family: 'Black Ops One', 'Segoe UI', system-ui, sans-serif; font-size: clamp(40px, 7vw, 76px); letter-spacing: 0.04em; line-height: 1; }
+      .ld-status { display: flex; justify-content: space-between; width: min(460px, 70vw); color: #8b8d93; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+      .ld-status b { color: #ecebe8; font-weight: 700; }
+      .ld-track { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; width: min(460px, 70vw); height: 16px; padding: 3px; box-sizing: border-box; border-radius: 3px; background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+      .ld-track i { display: block; border-radius: 1px; background: rgba(255, 255, 255, 0.06); }
+      .ld-track i.on { background: #d9a90f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+      .ld-track i.head { background: #ffdc66; }
+      .ld-tip { max-width: min(520px, 76vw); margin: 8px 0 0; color: #8b8d93; font-size: 13px; line-height: 1.45; }
+      .ld-tip b { color: #c9c8c4; }
+      /* Joining a match (docs/design/LOADING.md): the tablet's own layout, like its PLAY and MATCH pages. Title bar
+         with the logo and a LOADING tab, the map's picture full width, then the progress and a tip as tiles. */
+      .ld-top { display: none; align-items: center; gap: 18px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid #2a2c31; }
+      .ld-logo { font-family: 'Black Ops One', 'Segoe UI', system-ui, sans-serif; font-weight: 400; font-size: 14px; letter-spacing: 0.22em; white-space: nowrap; }
+      .ld-logo span { color: #f5c518; }
+      .ld-tabname { position: relative; align-self: stretch; display: flex; align-items: center; margin-bottom: -12px; padding: 0 18px 2px; font-size: 16px; font-weight: 700; letter-spacing: 0.2em;
+        background: linear-gradient(180deg, transparent, rgba(245, 197, 24, 0.12)); }
+      .ld-tabname::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #f5c518; }
+      .ld-sys { margin-left: auto; display: flex; gap: 10px; color: #8b8d93; }
+      .ld-sys svg { width: 18px; height: 18px; }
+      .ld-match { position: relative; overflow: hidden; border-radius: 6px; background: #0c0d0f; border: 2px solid #2a2c31; text-align: left; }
+      .ld-match img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity 0.4s ease; }
+      .ld-match img.on { opacity: 1; animation: ld-drift 16s ease-out forwards; }
+      @keyframes ld-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
+      .ld-match::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(180deg, rgba(7, 7, 9, 0.2) 0%, transparent 18%, transparent 50%, rgba(7, 7, 9, 0.9) 100%), linear-gradient(90deg, rgba(7, 7, 9, 0.4), transparent 45%); }
+      .ld-info { position: absolute; left: 24px; right: 24px; bottom: 20px; z-index: 1; display: grid; justify-items: start; gap: 6px; }
+      .ld-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 3px; background: rgba(245, 197, 24, 0.18); color: #ffdc66; font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+      .ld-chip:empty { display: none; }
+      .ld-info b { font-size: clamp(34px, 5vw, 56px); font-weight: 700; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5); }
+      .ld-info > span:not(.ld-chip) { font-size: 15px; color: #d6d5d1; }
+      .ld-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+      .ld-meta span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); color: #c9c8c4; font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+      .ld-meta svg { width: 14px; height: 14px; }
+      .ld-panel { display: contents; }
+      #loading.match .ld-top { display: flex; }
+      #loading.match .ld-brand-big { display: none; }
+      #loading:not(.match) .ld-match { display: none; }
+      #loading.match .ld-mid { place-content: stretch; justify-items: stretch; text-align: left; gap: 12px; min-height: 0;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); grid-template-rows: minmax(0, 1fr) auto; }
+      #loading.match .ld-match { grid-column: 1 / -1; }
+      #loading.match .ld-panel, #loading.match .ld-tip { display: grid; align-content: center; gap: 10px; margin: 0; max-width: none; padding: 14px 16px; border: 2px solid #2a2c31; border-radius: 6px; background: rgba(0, 0, 0, 0.18); }
+      #loading.match .ld-status, #loading.match .ld-track { width: 100%; }
+      #loading.match .ld-status { align-items: baseline; }
+      #loading.match .ld-status b { font: 700 22px/1 ui-monospace, Menlo, monospace; letter-spacing: 0; }
+      #loading.match .ld-track { height: 18px; }
+      #loading.match .ld-tip { display: block; align-self: stretch; color: #a5a6ab; line-height: 1.5; }
+      #loading.match .ld-tip::before { content: 'TIP'; display: block; margin: 2px 0 6px; color: #8b8d93; font-size: 10px; font-weight: 700; letter-spacing: 0.2em; }
+      @media (max-width: 760px), (max-height: 520px) {
+        #loading.match .ld-mid { grid-template-columns: 1fr; }
+        #loading.match .ld-tip { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { .ld-match img.on { animation: none; transform: none; } }
+    </style>
+    <div id="loading">
+      <div class="ld-tab">
+        <i class="ld-cam"></i><i class="ld-screw" style="top:10px;left:12px"></i><i class="ld-screw" style="top:10px;right:12px"></i><i class="ld-screw" style="bottom:10px;left:12px"></i><i class="ld-screw" style="bottom:10px;right:12px"></i>
+        <div class="ld-screen">
+          <div class="ld-top">
+            <b class="ld-logo">ONE <span>TAP</span></b>
+            <span class="ld-tabname">LOADING</span>
+            <span class="ld-sys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 20v-3M9 20v-7M14 20v-11M19 20V5"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="17" height="8"/><path d="M21 11v2"/><rect x="4" y="10" width="11" height="4" fill="currentColor" stroke="none"/></svg></span>
+          </div>
+          <div class="ld-mid">
+            <div class="ld-brand-big">ONE <span>TAP</span></div>
+            <div class="ld-match">
+              <img id="ld-art" alt="" />
+              <div class="ld-info"><span class="ld-chip" id="ld-mode"></span><b id="ld-map"></b><span id="ld-sub"></span><div class="ld-meta" id="ld-meta"></div></div>
+            </div>
+            <div class="ld-panel">
+              <div class="ld-status"><span id="ld-label">Loading the game</span><b id="ld-pct">0%</b></div>
+              <div class="ld-track" id="ld-track"></div>
+            </div>
+            <p class="ld-tip" id="ld-tip"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // The bar: eases forward while the game's code downloads (the browser can't say how far a script is), then the
+      // game itself moves it on real steps (window.blockopsLoading.step) and closes it (done) once the menu is up.
+      (function () {
+        var tips = [
+          'Any <b>sniper</b> hit kills. A sidearm has to hit the <b>head</b>.',
+          'You jump twice as high here. A scoped sniper stays steady in the air.',
+          'A <b>stab</b> kills from any side. Right click with the knife out.',
+          'Pick your knife on the <b>Loadout</b> tab. Press <b>F</b> to show it off. Works with guns too.',
+          'Health comes back on its own a few seconds after you stop getting hit.',
+          'New here? <b>Practice</b> lets you try every gun on straw dummies.',
+          'Got a code from a friend? Type it on the <b>Play</b> tab to join their game.'
+        ];
+        function tip() {
+          document.getElementById('ld-tip').innerHTML = tips[Math.floor(Math.random() * tips.length)];
+        }
+        tip();
+        var el = document.getElementById('loading');
+        var track = document.getElementById('ld-track'), pct = document.getElementById('ld-pct'), label = document.getElementById('ld-label');
+        var art = document.getElementById('ld-art');
+        // creep: how far the bar may ease on its own before real steps arrive (a script download can't report).
+        var p = 0.04, floor = 0, t0 = performance.now(), closed = false, creep = 0.8, timer = 0;
+        // The classic segmented bar: whole blocks light up, never a smooth fill (owner).
+        var SEGS = 24, blocks = [], lit = -1;
+        for (var i = 0; i < SEGS; i++) { var b = document.createElement('i'); track.appendChild(b); blocks.push(b); }
+        function show() {
+          var n = Math.round(p * SEGS);
+          if (n !== lit) {
+            for (var j = 0; j < SEGS; j++) blocks[j].className = j < n ? (j === n - 1 && p < 1 ? 'on head' : 'on') : '';
+            lit = n;
+          }
+          pct.textContent = Math.round(p * 100) + '%';
+        }
+        function tick() {
+          if (closed) return;
+          // Ease toward creep (fast at first, slower the longer it takes).
+          var s = (performance.now() - t0) / 1000;
+          p = Math.max(p, floor, creep * (1 - Math.exp(-s / 3)));
+          show();
+          requestAnimationFrame(tick);
+        }
+        function setArt(url) {
+          if (!url) { art.classList.remove('on'); art.removeAttribute('src'); return; }
+          if (art.getAttribute('src') === url) return;
+          art.classList.remove('on');
+          void art.offsetWidth; // restart the slow drift for the new picture
+          art.onload = function () { art.classList.add('on'); };
+          art.src = url;
+          if (art.complete && art.naturalWidth) art.classList.add('on');
+        }
+        // Small line icons for the map's facts (same stroke style as the tablet's).
+        var ICONS = {
+          day: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+          night: '<path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5z"/>',
+          size: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+          players: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.4 3.2-5.2 6-5.2s5.2 1.8 6 5.2"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.6.7 2.6 2.4 3 5.2"/>'
+        };
+        function setMeta(list) {
+          var box = document.getElementById('ld-meta');
+          box.innerHTML = '';
+          (list || []).forEach(function (m) {
+            var s = document.createElement('span');
+            s.innerHTML = ICONS[m[0]] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">' + ICONS[m[0]] + '</svg>' : '';
+            s.appendChild(document.createTextNode(m[1]));
+            box.appendChild(s);
+          });
+        }
+        function setInfo(info) {
+          if (info.map) el.classList.add('match');
+          if (info.mode !== undefined) document.getElementById('ld-mode').textContent = info.mode;
+          if (info.map !== undefined) document.getElementById('ld-map').textContent = info.map;
+          if (info.sub !== undefined) document.getElementById('ld-sub').textContent = info.sub;
+          if (info.meta !== undefined) setMeta(info.meta);
+          if (info.art !== undefined) setArt(info.art);
+        }
+        function hide(ready) {
+          if (closed) return;
+          closed = true;
+          if (ready) {
+            p = 1;
+            label.textContent = 'Ready';
+            show();
+          }
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            el.classList.add('out');
+            timer = setTimeout(function () { el.hidden = true; }, 380);
+          }, ready ? 180 : 0);
+        }
+        window.blockopsLoading = {
+          step: function (v, text) {
+            floor = Math.max(floor, Math.min(1, v));
+            p = Math.max(p, floor);
+            if (text) label.textContent = text;
+            show();
+          },
+          /**
+           * Up again for a match: info = { label, mode, map, sub, art, meta: [[icon, text]] } (all optional;
+           * no map = the logo). Icons: day, night, size, players.
+           * Fades in over whatever is on screen; the bar starts again from empty.
+           */
+          open: function (info) {
+            info = info || {};
+            clearTimeout(timer);
+            var wasHidden = closed || el.hidden;
+            closed = false;
+            p = 0;
+            floor = 0;
+            creep = 0.12;
+            t0 = performance.now();
+            label.textContent = info.label || 'Loading';
+            el.classList.remove('match');
+            setInfo({ mode: info.mode || '', map: info.map || '', sub: info.sub || '', art: info.art || '', meta: info.meta || [] });
+            tip();
+            show();
+            if (wasHidden) {
+              el.hidden = false;
+              el.classList.remove('out');
+              el.classList.add('in');
+              void el.offsetWidth;
+              el.classList.remove('in');
+              requestAnimationFrame(tick);
+            }
+          },
+          /** Fill in the card once the map is known (joining by code). */
+          info: setInfo,
+          /** Finished: fills the bar, says Ready, fades out. */
+          done: function () { hide(true); },
+          /** Gave up (an error): fades out at once. */
+          close: function () { hide(false); }
+        };
+        show();
+        requestAnimationFrame(tick);
+      })();
+    </script>
+    <canvas id="game"></canvas>
+
+    <div id="hud" hidden>
+      <div id="nametags"></div>
+      <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i></div>
+      <div id="lowhp"></div>
+      <div id="dmg-glow"></div>
+      <div id="scope" hidden><i class="h"></i><i class="v"></i></div>
+      <div id="hitmarker"></div>
+      <div id="toast"></div>
+      <div id="notices"></div>
+      <div id="top-left">
+        <div id="room-badge" hidden><b id="room-badge-name"></b><span id="room-badge-code"></span><span id="room-badge-ping"></span></div>
+        <div id="perf" hidden></div>
+      </div>
+      <div id="bottom-left">
+        <div id="health"><span id="health-val">100</span><small>HP</small></div>
+        <div id="speed">0.0 m/s</div>
+      </div>
+      <div id="bottom-right">
+      </div>
+      <div id="top-right"><div id="score">TARGETS <b id="score-val">0</b></div></div>
+      <div id="match-bar" hidden>
+        <span class="mb-team" id="mb-team-0"><b id="mb-score-0">0</b></span>
+        <span class="mb-clock"><b id="mb-time">15:00</b></span>
+        <span class="mb-team" id="mb-team-1"><b id="mb-score-1">0</b></span>
+      </div>
+      <div id="warmup" hidden></div>
+      <div id="killfeed"></div>
+      <div id="death-card" hidden><small>ELIMINATED BY</small><b id="death-killer"></b><span id="death-weapon"></span><em id="death-timer"></em><small class="dc-hint"><kbd>B</kbd> loadout</small></div>
+    </div>
+
+    <div id="menu" hidden>
+      <div class="mm">
+        <header class="mm-top">
+          <h1 class="logo">ONE <span>TAP</span></h1>
+          <div id="pause-room" class="pause-room" hidden>
+            <span><small>ROOM</small><b id="pause-room-name"></b></span>
+            <span><small>CODE</small><b id="pause-room-code" class="code"></b><button id="copy-code" class="btn tiny">COPY INVITE</button></span>
+          </div>
+          <nav class="mm-nav">
+            <button id="help-btn" class="icon-btn" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg><span>How to play</span></button>
+            <button id="settings-btn" class="icon-btn" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+          </nav>
+        </header>
+
+        <!-- Left: how to get into a game (main menu) or match actions (paused) -->
+        <aside class="mm-left card">
+          <section id="screen-main">
+            <h2>Play <span id="server-status" class="status">connecting…</span></h2>
+            <button id="play-open" class="btn big play-big"><b>PLAY</b><small id="play-sub">Pick a map</small></button>
+            <p id="menu-error" class="error" hidden></p>
+
+            <div class="mm-label">Got a code from a friend?</div>
+            <div class="row">
+              <input id="join-code" maxlength="5" placeholder="GAME CODE" autocomplete="off" class="code" />
+              <button id="join-room" class="btn">JOIN</button>
+            </div>
+          </section>
+
+          <section id="screen-pause" hidden>
+            <h2>Paused</h2>
+            <button id="play" class="btn big"><b>RESUME</b><small>Click to jump back in</small></button>
+            <button id="open-loadout" class="btn big secondary"><b>LOADOUT</b><small>Pick your guns <kbd>B</kbd></small></button>
+            <div id="match-actions" class="row" hidden>
+              <button id="restart-match" class="btn secondary" hidden>RESTART</button>
+            </div>
+            <button id="leave" class="btn secondary wide">LEAVE</button>
+          </section>
+        </aside>
+
+        <!-- Centre: you -->
+        <main class="mm-stage">
+          <div id="stage" class="stage"></div>
+          <div class="nameplate">
+            <input id="player-name" maxlength="16" placeholder="TYPE YOUR NAME" autocomplete="off" spellcheck="false" />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>
+          </div>
+          <button id="stage-loadout" class="loadout-chip" title="Change your guns"><span id="stage-loadout-text"></span><em>CHANGE</em></button>
+          <p class="stage-hint">Drag to turn</p>
+        </main>
+
+        <!-- Right: what you wear -->
+        <aside class="mm-right card" id="locker">
+          <h2>Character</h2>
+          <div id="skin-grid" class="skin-grid"></div>
+          <div class="locker-row">
+            <span class="mm-label">Arms</span>
+            <div id="skin-arms" class="seg"><button data-arms="classic">Classic</button><button data-arms="slim">Slim</button></div>
+          </div>
+          <p id="locker-msg" class="locker-msg"></p>
+          <p class="locker-tip">Any 64×64 player skin PNG from a skin website works. Click <b>Upload</b> or drop the file anywhere on this screen.</p>
+          <input id="skin-file" type="file" accept="image/png" hidden />
+        </aside>
+
+        <footer class="mm-keys">
+          <span><kbd>WASD</kbd> move</span>
+          <span><kbd>Mouse</kbd> look</span>
+          <span><kbd>LMB</kbd> shoot</span>
+          <span><kbd>RMB</kbd>/<kbd>Z</kbd> aim</span>
+          <span><kbd>B</kbd> loadout</span>
+          <span><kbd>Esc</kbd> menu</span>
+          <button id="all-keys" class="link">All controls</button>
+        </footer>
+      </div>
+
+      <div id="drop-hint">Drop your skin PNG to wear it</div>
+
+      <div id="settings-modal" class="modal" hidden>
+        <div class="modal-card">
+          <header><h2>Settings</h2><button class="icon-btn close" data-close>✕</button></header>
+          <div class="settings">
+            <section class="set-sec">
+              <h4><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/></svg>CONTROLS</h4>
+              <label class="set-row"><span class="set-l"><b>Mouse sensitivity</b><small>How far you turn for each move of the mouse. Same scale as Valorant, 0.01 to 10</small></span><input id="sens-box" type="text" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="Mouse sensitivity, 0.01 to 10" /><input id="sens" type="range" min="0" max="1000" step="1" /></label>
+              <label class="set-row"><span class="set-l"><b>Field of view</b><small>Wider shows more around you, narrower feels closer</small></span><output id="fov-out"></output><input id="fov" type="range" min="70" max="110" step="1" /></label>
+            </section>
+            <section class="set-sec">
+              <h4><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>AUDIO</h4>
+              <label class="set-row"><span class="set-l"><b>Volume</b><small>Everything in a game: guns, steps, the club</small></span><output id="vol-out"></output><input id="vol" type="range" min="0" max="1" step="0.05" /></label>
+              <label class="set-row"><span class="set-l"><b>Menu music</b><small>Plays here on the menu and after a match</small></span><output id="music-out"></output><input id="music" type="range" min="0" max="1" step="0.05" /></label>
+            </section>
+            <section class="set-sec set-wide">
+              <h4><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>VIDEO</h4>
+              <div class="set-row set-q">
+                <span class="set-l"><b>Graphics</b><small id="quality-note"></small></span>
+                <div class="set-choice" id="quality-choice">
+                  <button type="button" data-v="auto"><b>AUTO</b><span class="seg-bar mini"><i class="on"></i><i class="on"></i><i class="half"></i></span></button>
+                  <button type="button" data-v="high"><b>HIGH</b><span class="seg-bar mini"><i class="on"></i><i class="on"></i><i class="on"></i></span></button>
+                  <button type="button" data-v="medium"><b>MEDIUM</b><span class="seg-bar mini"><i class="on"></i><i class="on"></i><i></i></span></button>
+                  <button type="button" data-v="low"><b>LOW</b><span class="seg-bar mini"><i class="on"></i><i></i><i></i></span></button>
+                </div>
+                <select id="quality" hidden>
+                  <option value="auto">Auto</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+              <label class="set-row row-check"><span class="set-l"><b>Performance stats</b><small>Frame time graph, lows and stutters in the corner. <kbd>F3</kbd> in a game</small></span><input id="showfps" type="checkbox" /></label>
+            </section>
+            <div class="set-foot"><button type="button" id="settings-reset" class="set-reset">RESET TO DEFAULTS</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="help-modal" class="modal" hidden>
+        <div class="modal-card wide">
+          <header><h2>How to play</h2><button class="icon-btn close" data-close>✕</button></header>
+          <div class="help">
+            <div class="help-main">
+              <h4>THE GAME</h4>
+              <div class="help-modes">
+                <div class="help-mode"><img src="/modes/onetap.jpg" alt="" /><div><b>ONE TAP</b><p>Everyone for themselves with snipers, sidearms and knives. You jump high, you never reload, and one good shot ends it. Most kills wins.</p></div></div>
+                <div class="help-mode"><img src="/maps/thumbs/saffron-day.jpg" alt="" /><div><b>PRACTICE</b><p>Just you and every gun, on straw dummies. The best place to try a new loadout.</p></div></div>
+              </div>
+              <h4>GOOD TO KNOW</h4>
+              <div class="help-tips">
+                <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><p><b>Health comes back</b> a few seconds after you stop getting hit. Break line of sight and wait.</p></div>
+                <div class="help-tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><p><b>One good shot.</b> A sniper kills wherever it hits. A sidearm has to hit the head.</p></div>
+                <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M3 9h14l2 3v3H3z"/><path d="M7 15v3M13 15v3"/></svg><p><b>Your guns</b> are on LOADOUT, or <kbd>B</kbd> in a game. Pick a sniper, a sidearm and a knife.</p></div>
+                <div class="help-tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><p><b>Your look</b> is on CHARACTER. Upload any 64 by 64 skin PNG.</p></div>
+                <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><p><b>Got a code?</b> Type it on HOST to join a friend. Hosting gives you a code to send.</p></div>
+                <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg><p><b>Use the height.</b> A jump takes you onto roofs, and a scoped sniper stays steady in the air.</p></div>
+              </div>
+            </div>
+            <div class="help-keys">
+              <h4>CONTROLS</h4>
+              <div class="keygrp"><small>MOVE</small>
+                <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><em>move</em></span>
+                <span><kbd>Space</kbd><em>jump</em></span>
+                <span><kbd>Shift</kbd><em>sprint</em></span>
+                <span><kbd>C</kbd><kbd>Ctrl</kbd><em>crouch, slide while sprinting</em></span>
+              </div>
+              <div class="keygrp"><small>FIGHT</small>
+                <span><kbd>LMB</kbd><em>fire</em></span>
+                <span><kbd>RMB</kbd><kbd>Z</kbd><em>aim (Z toggles, handy on a trackpad)</em></span>
+                <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><em>sniper, sidearm, knife</em></span>
+                <span><kbd>Q</kbd><em>last weapon</em></span>
+                <span><kbd>V</kbd><em>fire mode</em></span>
+                <span><kbd>F</kbd><em>show off your knife or gun</em></span>
+              </div>
+              <div class="keygrp"><small>GAME</small>
+                <span><kbd>Tab</kbd><em>scoreboard</em></span>
+                <span><kbd>B</kbd><em>loadout</em></span>
+                <span><kbd>/</kbd><em>chat</em></span>
+                <span><kbd>Esc</kbd><em>match menu</em></span>
+                <span><kbd>F</kbd><em>ready up in warmup</em></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="loadout" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

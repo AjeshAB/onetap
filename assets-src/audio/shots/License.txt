@@ -1,0 +1,48 @@
+Recordings of real gunshots, used by BlockOps (cut and coloured by scripts/gun-shots.py)
+
+All from Freesound (its high quality previews), all Creative Commons Zero, CC0 1.0:
+
+saiga.ogg             "Izhmash Saiga MK Ver. 030", by areniporgen, https://freesound.org/s/698984/
+                      for the KV-47
+ar15.ogg              "AR15 rifle shot", by michorvath, https://freesound.org/s/427596/
+                      for the R4
+scar.ogg              "FN SCAR-H 7.62x51mm NATO Rifle", by AugustSandberg, https://freesound.org/s/231245/
+                      for the BX
+bmg50.ogg             "50 cal shot", by ajhartman42295, https://freesound.org/s/668071/
+                      for the Longbow
+hunting_rifle.ogg     "Blaser R8 close shots (clipped)", by moosegravy, https://freesound.org/s/431838/
+                      for the Longbow's weight and rumble
+rifle_65.ogg          "Rifle kaliber 6.5-55 compressed the spike 12 dB", by straget, https://freesound.org/s/410552/
+                      for the Sparrow, and the Longbow rolling off
+shotgun_20.ogg        "20 gauge shotgun gunshot", by michorvath, https://freesound.org/s/427595/
+                      for the Breacher
+shotgun_four.ogg      "Shot Gun - 12 Gauge- Fire Four Shots Quickly", by mrrap4food, https://freesound.org/s/619041/
+                      for the Auto-12
+pistol_close.ogg      "gun_.22mm_7.5mm_9mm_close_single_shots_m10", by johanwestling, https://freesound.org/s/377786/
+                      for the Buzz-5 and the Twins (its first 24 seconds)
+ps90.ogg              "PS 90", by AugustSandberg, https://freesound.org/s/231246/
+                      for the Hornet
+pistol_9mm_range.ogg  "9mm Pistol Gunshots", by DledeSOUND, https://freesound.org/s/731942/
+                      for the Service; behind the Buzz-5 and the Twins
+pistol_9mm.ogg        "9mm pistol shot", by michorvath, https://freesound.org/s/427592/
+                      for the G-18
+revolver_38.ogg       "Revolver calibre 38 - dois disparos", by reishugo, https://freesound.org/s/346905/
+                      for the Whisper
+desert_eagle.ogg      "Desert Eagle .50", by AugustSandberg, https://freesound.org/s/231243/
+                      for the Hand Cannon
+revolver.ogg          "Weapon_Revolver_Shots_Stereo", by Nox_Sound, https://freesound.org/s/541818/
+                      for the Sixer
+silenced_rifle.ogg    "Silenced Sniper Rifle", by qubodup, https://freesound.org/s/182815/
+                      for every suppressed shot
+machine_gun.ogg       "Machine gun firing 2", by barryshamir, https://freesound.org/s/834244/
+                      for the machine guns in Zombies
+bmg50_bursts.ogg      "50 Cal MG", by qubodup, https://freesound.org/s/239138/
+                      for the helicopter's gun, and both big guns rolling away
+autocannon.ogg        "Autocannon Three Shot Burst", by qubodup, https://freesound.org/s/854186/
+                      for the weight under both big guns
+
+silenced_rifle.ogg, bmg50_bursts.ogg and autocannon.ogg come from videos by US government agencies (public domain), their pages say.
+Each one's licence was read on its own page on 2026-12-23. CC0 asks for no credit; the people who recorded them get it anyway. Thank you!
+
+License: Creative Commons Zero, CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/

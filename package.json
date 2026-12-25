@@ -1,0 +1,35 @@
+{
+  "name": "blockops",
+  "private": true,
+  "version": "1.10.0",
+  "license": "MIT",
+  "description": "One Tap: a multiplayer sniper shooter for the browser. One good shot and they are down.",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c magenta,cyan \"npm run dev -w @blockops/server\" \"npm run dev -w @blockops/client\"",
+    "dev:client": "npm run dev -w @blockops/client",
+    "dev:server": "npm run dev -w @blockops/server",
+    "build": "npm run build -w @blockops/client",
+    "preview": "npm run preview -w @blockops/client",
+    "playtest": "npm run build && concurrently -k -n server,client -c magenta,cyan \"npm run start -w @blockops/server\" \"npm run preview -w @blockops/client\"",
+    "tunnel": "cloudflared tunnel --url http://localhost:5173",
+    "start:server": "npm run start -w @blockops/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "assets:weapons": "node scripts/chunkify-weapons.mjs",
+    "bake:maps": "tsx scripts/bake-lightmap.ts",
+    "bake:caustics": "tsx scripts/bake-caustics.ts",
+    "bake:sound": "tsx scripts/bake-acoustics.ts",
+    "bake:music": "tsx scripts/bake-music.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5",
+    "sharp": "^0.34.5"
+  }
+}

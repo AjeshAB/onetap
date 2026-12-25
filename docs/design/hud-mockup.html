@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlockOps HUD mockup</title>
+<style>
+  :root {
+    --panel: rgba(14, 17, 23, 0.62);
+    --ink: #f3f1ea;
+    --dim: rgba(243, 241, 234, 0.55);
+    --accent: #f0c24b;
+    --red: #ff5a4a;
+    --blue: #4aa3ff;
+    --hp-g: #5ad15a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .tabs { display: flex; gap: 8px; padding: 12px 16px; }
+  .tabs button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 2px solid #333a46; background: #242934; color: var(--ink); cursor: pointer; }
+  .tabs button.on { border-color: var(--accent); }
+  .frame { position: relative; width: 1280px; height: 720px; margin: 0 16px 16px; overflow: hidden; border-radius: 8px;
+    background: linear-gradient(#8fb6e8 0 38%, #e8d3a6 38% 52%, #d9bf86 52% 100%); text-shadow: var(--shadow); }
+  /* fake scene */
+  .wall { position: absolute; background: #c8664a; box-shadow: inset 0 -6px rgba(0,0,0,.15); }
+  .wall.b { background: #e2c98e; }
+  .xhair { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); }
+  .xhair::before, .xhair::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+  .xhair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+  .xhair::after { top: 8px; left: 0; height: 2px; width: 18px; }
+  .panel { background: var(--panel); border-radius: 4px; }
+  .head { display: inline-block; image-rendering: pixelated; border-radius: 2px; vertical-align: middle; flex: none; }
+  svg.g { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex: none; }
+  .sil { height: 16px; vertical-align: middle; fill: #fff; flex: none; }
+
+  /* score */
+  .score { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; font-weight: 800; font-size: 18px; }
+  .score > div { padding: 6px 14px; }
+  .score .t1 { color: var(--blue); } .score .t2 { color: var(--red); }
+
+  /* minimap */
+  .mm { position: absolute; top: 14px; right: 14px; width: 184px; height: 184px; border-radius: 8px; overflow: hidden; background: #2a2f38; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+  .mm .map { position: absolute; inset: -40px; transform: rotate(-22deg); background:
+      linear-gradient(90deg, transparent 46%, #6b6152 46% 54%, transparent 54%),
+      linear-gradient(transparent 30%, #6b6152 30% 38%, transparent 38% 70%, #6b6152 70% 76%, transparent 76%),
+      #8a7d66; }
+  .mm .blk { position: absolute; background: #3c3a36; border-radius: 2px; }
+  .mm .smoke { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: rgba(230,233,236,.75); }
+  .mm .fire { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,120,40,.65); }
+  .mm .me { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border: 7px solid transparent; border-bottom: 14px solid var(--accent); transform: translate(-50%, -70%); }
+  .mm .mate { position: absolute; width: 0; height: 0; border: 5px solid transparent; border-bottom: 10px solid var(--blue); }
+  .mm .ping { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px rgba(255,90,74,.35); }
+  .mm .n { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; color: var(--dim); }
+
+  /* kill feed */
+  .feed { position: absolute; right: 14px; top: 208px; display: grid; gap: 4px; justify-items: end; }
+  .kf { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-weight: 700; }
+  .kf.me { box-shadow: inset 0 0 0 2px var(--accent); }
+  .kf.died { background: rgba(120, 24, 18, 0.6); }
+  .kf .b { color: var(--blue); } .kf .r { color: var(--red); } .kf .y { color: var(--accent); }
+  .kf .mod { color: #fff; opacity: .9; }
+  .kf .hs { color: var(--red); }
+  .kf .as { font-size: 11px; color: var(--dim); display: flex; align-items: center; gap: 4px; }
+  .kf.streak { color: var(--accent); }
+
+  /* events */
+  .events { position: absolute; left: 14px; bottom: 82px; display: grid; gap: 3px; }
+  .ev { display: flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
+  .ev .dim { color: var(--dim); }
+
+  /* health */
+  .hp { position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; }
+  .hp .bar { position: relative; width: 260px; height: 14px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
+  .hp .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+  .hp .chip { position: absolute; top: 0; bottom: 0; background: #fff; opacity: .85; }
+  .hp .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(0,0,0,.35) calc(25% - 1px) 25%); }
+  .hp .sweep { position: absolute; top: 0; bottom: 0; width: 40px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+  .hp .num { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 44px; }
+
+  /* weapon HUD */
+  /* weapon HUD: vertical, right edge, no big plate (minimal) */
+  .wp { position: absolute; right: 18px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .wp .list { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-bottom: 6px; }
+  .wp .s { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 3px; background: var(--panel); color: var(--dim); font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+  .wp .s.on { color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); background: rgba(40, 34, 18, .7); }
+  .wp .s .k { font: 800 9px ui-monospace, monospace; opacity: .8; }
+  .wp .s svg.sil { height: 12px; fill: currentColor; }
+  .wp .s .c { min-width: 18px; text-align: right; }
+  .wp .pips { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-bottom: 4px; }
+  .wp .pip { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; color: var(--dim); }
+  .wp .pip svg.sil { height: 12px; fill: currentColor; }
+  .wp .big { height: 30px; fill: #fff; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  .wp .name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; }
+  .wp .name .mode { color: var(--dim); font-size: 10px; letter-spacing: .1em; }
+  .wp .att { display: flex; gap: 3px; color: var(--dim); }
+  .wp .att svg.g { width: 13px; height: 13px; }
+  .wp .ammo { font-variant-numeric: tabular-nums; line-height: 1; }
+  .wp .ammo b { font-size: 38px; font-weight: 800; }
+  .wp .ammo small { font-size: 15px; color: var(--dim); margin-left: 4px; }
+  .wp .hint { font-size: 10px; color: var(--dim); letter-spacing: .08em; }
+  /* zombies: immersive */
+  .frame.zm { background: linear-gradient(#2a3140 0 38%, #5a5248 38% 52%, #4a4236 52% 100%); }
+  .frame.zm .wall { filter: brightness(.45) saturate(.6); }
+  .zvig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 50%, rgba(150, 0, 0, .35)); }
+  .wave { position: absolute; left: 22px; top: 16px; font-size: 40px; font-weight: 900; color: #b8231b; text-shadow: 0 2px 3px rgba(0,0,0,.7); letter-spacing: .04em; }
+  .pts { position: absolute; right: 22px; top: 18px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; opacity: .85; }
+  .hp.ghost { background: none; opacity: .75; }
+
+  /* toasts / banner */
+  .banner { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); text-align: center; }
+  .banner .t { font-size: 34px; font-weight: 900; letter-spacing: .08em; color: var(--accent); display: flex; align-items: center; gap: 10px; justify-content: center; }
+  .banner .t svg { width: 32px; height: 32px; }
+  .banner .s2 { font-size: 13px; font-weight: 800; letter-spacing: .2em; color: #fff; margin-top: 2px; }
+  .pop { position: absolute; left: 50%; top: 400px; transform: translateX(-50%); font-weight: 900; letter-spacing: .12em; font-size: 14px; color: var(--red); }
+
+  /* killcam */
+  .kc-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(80, 0, 0, .45)); }
+  .kc-gray { position: absolute; inset: 0; backdrop-filter: saturate(.35); }
+  .kc-target { position: absolute; left: 600px; top: 250px; width: 60px; height: 150px; border-radius: 4px; box-shadow: 0 0 0 3px var(--red), 0 0 18px rgba(255,90,74,.8); background: #384a2e; }
+  .kc-target::before { content: ""; position: absolute; left: 12px; top: -36px; width: 36px; height: 36px; background: #384a2e; box-shadow: 0 0 0 3px var(--red); }
+  .kc-label { position: absolute; left: 630px; top: 186px; transform: translateX(-50%); font-weight: 800; color: var(--red); font-size: 12px; }
+  .kc { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: 560px; padding: 14px 16px; }
+  .kc .by { font-size: 11px; font-weight: 800; letter-spacing: .2em; color: var(--dim); }
+  .kc .row { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+  .kc .who { display: flex; flex-direction: column; gap: 4px; }
+  .kc .kname { font-size: 22px; font-weight: 900; color: var(--red); display: flex; align-items: center; gap: 8px; }
+  .kc .streak { font-size: 11px; font-weight: 800; color: var(--accent); letter-spacing: .1em; }
+  .kc .gun { margin-left: auto; text-align: right; }
+  .kc .gun svg.big { height: 38px; fill: #fff; }
+  .kc .gun .mods { display: flex; gap: 6px; justify-content: flex-end; margin-top: 4px; }
+  .kc .gun .mods span { display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+  .kc .hpline { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); }
+  .kc .hpline .bar { width: 140px; height: 8px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+  .kc .dmg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .kc .dmg div { padding: 6px 8px; background: rgba(255,255,255,.05); border-radius: 3px; font-size: 12px; }
+  .kc .dmg b { font-size: 16px; }
+  .kc .dmg .tk b { color: var(--red); } .kc .dmg .gv b { color: var(--accent); }
+  .kc .foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--dim); }
+  .kc .ring { width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(var(--accent) 0 62%, rgba(255,255,255,.12) 62%); display: grid; place-items: center; }
+  .kc .ring i { width: 18px; height: 18px; border-radius: 50%; background: #1b1e24; display: grid; place-items: center; font-style: normal; font-size: 10px; color: var(--ink); font-weight: 800; }
+  .key { font: 800 10px ui-monospace, monospace; padding: 2px 5px; border-radius: 3px; background: rgba(255,255,255,.14); color: var(--ink); }
+  [hidden] { display: none !important; }
+  .note { padding: 0 16px 16px; color: #9aa3ad; max-width: 1280px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="tabs">
+  <button class="on" data-v="play">In play</button>
+  <button data-v="nade">Just switched (list open) · low HP</button>
+  <button data-v="kc">Killcam</button>
+  <button data-v="zm">Zombies (immersive)</button>
+</div>
+<div class="frame" id="frame">
+  <div class="wall b" style="left:0;top:180px;width:420px;height:200px"></div>
+  <div class="wall" style="left:520px;top:220px;width:260px;height:150px"></div>
+  <div class="wall b" style="left:860px;top:160px;width:420px;height:230px"></div>
+  <div class="xhair"></div>
+
+  <div class="score"><div class="panel t1">42</div><div class="panel">12:31</div><div class="panel t2">38</div></div>
+
+  <div class="mm">
+    <div class="map">
+      <div class="blk" style="left:40px;top:40px;width:60px;height:46px"></div>
+      <div class="blk" style="left:150px;top:96px;width:44px;height:70px"></div>
+      <div class="blk" style="left:60px;top:170px;width:70px;height:40px"></div>
+      <div class="smoke" style="left:120px;top:60px"></div>
+      <div class="fire" style="left:178px;top:180px"></div>
+    </div>
+    <div class="n">N</div>
+    <div class="mate" style="left:58px;top:118px;transform:rotate(30deg)"></div>
+    <div class="mate" style="left:112px;top:150px;transform:rotate(-60deg)"></div>
+    <div class="ping" style="left:128px;top:40px"></div>
+    <div class="me"></div>
+  </div>
+
+  <div class="feed" id="feed"></div>
+  <div class="events" id="events"></div>
+  <div class="banner" id="banner"></div>
+  <div class="pop" id="pop"></div>
+
+  <div class="hp panel" id="hp">
+    <span id="hpHead"></span>
+    <div class="bar"><div class="fill" id="hpFill"></div><div class="chip" id="hpChip"></div><div class="sweep" id="hpSweep"></div><div class="ticks"></div></div>
+    <div class="num" id="hpNum"></div>
+  </div>
+
+  <div class="wp" id="wp"></div>
+
+  <div id="zm" hidden><div class="zvig"></div><div class="wave">VII</div><div class="pts">1,250</div></div>
+
+  <div id="kc" hidden>
+    <div class="kc-gray"></div><div class="kc-vig"></div>
+    <div class="kc-label">Viper · 23 m</div>
+    <div class="kc-target"></div>
+    <div class="kc panel" id="kcCard"></div>
+  </div>
+</div>
+<p class="note">Static mockup for docs/design/HUD.md. Heads are drawn from 8 × 8 pixel faces like real skins; weapon silhouettes stand in for the flat white renders of the real models; minimap, colours and sizes are proposals.</p>
+
+<script>
+// ---- pixel heads (8 x 8, like a skin face) ----
+const FACES = {
+  swat:  ['11111111','11111111','12222221','23322332','22222222','11111111','11111111','11111111', {1:'#1f2a44',2:'#c79b76',3:'#ffffff'}],
+  ins:   ['11111111','11111111','11111111','13311331','12222221','11111111','14444441','14444441', {1:'#2b2b2b',2:'#b98a64',3:'#f2f2f2',4:'#4b5a2f'}],
+  dm:    ['11111111','12222221','22222222','23322332','22244222','22222222','25555552','22222222', {1:'#5b3a22',2:'#d9a57a',3:'#ffffff',4:'#b5745a',5:'#7a2b2b'}],
+  crew:  ['11111111','11111111','12222221','23322332','22222222','22444422','22222222','22222222', {1:'#3a3a3a',2:'#e0b48c',3:'#2b3b5a',4:'#a0524a'}],
+  sas:   ['11111111','11111111','11111111','13311331','11111111','11111111','11111111','11111111', {1:'#151515',3:'#6a7a8a'}],
+  dummy: ['11111111','11111111','12111121','11111111','11111111','13333331','11111111','11111111', {1:'#e0b83a',2:'#3a2a12',3:'#7a4a16'}],
+};
+function head(kind, team, px = 2) {
+  const f = FACES[kind], pal = f[8];
+  let r = '';
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = pal[f[y][x]]; if (c) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`; }
+  const frame = team === 1 ? 'var(--blue)' : team === 2 ? 'var(--red)' : 'var(--accent)';
+  const s = 8 * px;
+  return `<svg class="head" width="${s}" height="${s}" viewBox="0 0 8 8" shape-rendering="crispEdges" style="box-shadow:0 0 0 1.5px ${frame}">${r}</svg>`;
+}
+// ---- weapon silhouettes (stand-ins for flat renders of the real models, facing right) ----
+const SIL = {
+  rifle: 'M2 9h6l1-2h14l1 1h8v2h-4v1h-3l-1 4h-3l-1-3h-4l-2 5H11l1-5H8l-2 3H2z',
+  awp:   'M1 9h7l1-2h4v-1h8v1h2l1 1h14v2H24l-1 3h-3l-1-2h-4l-2 4H10l1-4H7l-2 2H1z',
+  pistol:'M6 6h16v3h-2l-1 2h-6l-2 6H7l2-6H6z',
+  knife: 'M2 10c6-4 14-5 22-4l4 2-4 2H14l-2 3H8l1-3z',
+  frag:  'M10 4h4v2h2a6 6 0 1 1-8 0h2z',
+  flash: 'M9 4h6v2h1v12H8V6h1z',
+  smoke: 'M8 4h8v2h1v12H7V6h1z',
+  moly:  'M11 2h2v4c3 1 4 3 4 6v6H7v-6c0-3 1-5 4-6z',
+};
+function sil(kind, cls = 'sil', w) {
+  const vb = ['frag','flash','smoke','moly'].includes(kind) ? '0 0 24 20' : kind === 'awp' ? '0 0 38 18' : '0 0 34 18';
+  return `<svg class="${cls}" viewBox="${vb}"${w ? ` style="height:${w}px"` : ''}><path d="${SIL[kind]}"/></svg>`;
+}
+// ---- glyphs ----
+const G = {
+  hs:    '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  wall:  '<path d="M3 5h18v14H3zM3 12h18M9 5v7M15 12v7"/><path d="M1 9l22 6" stroke-dasharray="2 2"/>',
+  smoke: '<path d="M6 16a4 4 0 0 1 0-8 5 5 0 0 1 9-2 4 4 0 0 1 3 7 3 3 0 0 1-3 3z"/>',
+  blind: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><path d="M4 4l16 16"/>',
+  fire:  '<path d="M12 3c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3-1-3 0-6 0-8z"/>',
+  skull: '<path d="M5 11a7 7 0 1 1 14 0v4h-3v3H8v-3H5z"/><circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/>',
+  join:  '<path d="M10 4h9v16h-9M3 12h11M10 8l4 4-4 4"/>',
+  leave: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
+  swap:  '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  crown: '<path d="M3 8l4 4 5-6 5 6 4-4-2 10H5z"/>',
+  bolt:  '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  optic: '<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2"/>',
+  supp:  '<rect x="2" y="9" width="20" height="6" rx="1"/>',
+  laser: '<path d="M3 12h6M13 12h8" /><circle cx="11" cy="12" r="2"/>',
+  grip:  '<path d="M8 4h8v5l-2 11h-4L8 9z"/>',
+  noscope: '<circle cx="12" cy="12" r="8"/><path d="M6 6l12 12"/>',
+};
+const g = (k, extra = '') => `<svg class="g" viewBox="0 0 24 24" ${extra}>${G[k]}</svg>`;
+
+// ---- content ----
+const feedRows = [
+  `<div class="kf panel me">${head('swat',1)} <span class="y">You</span> ${sil('rifle')} <span class="hs">${g('hs')}</span> ${head('ins',2)} <span class="r">Viper</span></div>`,
+  `<div class="kf panel">${head('crew',1)} <span class="b">Mango</span> <span class="as">+ ${head('swat',1,1.5)} You</span> ${sil('frag','sil',18)} ${head('dm',2)} <span class="r">Dusty</span></div>`,
+  `<div class="kf panel">${head('ins',2)} <span class="r">Viper</span> ${sil('awp')} <span class="mod">${g('wall')}</span> <span class="mod">${g('smoke')}</span> ${head('sas',1)} <span class="b">Ghost</span></div>`,
+  `<div class="kf panel streak">${head('ins',2)} <span class="r">Viper</span> ${g('fire')} UNSTOPPABLE · 7</div>`,
+  `<div class="kf panel">${head('dm',2)} <span class="r">Dusty</span> ${g('fire','style="color:#ff8a3a"')} ${head('crew',1)} <span class="b">Mango</span></div>`,
+];
+const evRows = [
+  `<div class="ev panel">${g('join','style="color:var(--hp-g)"')} ${head('sas',1)} Ghost <span class="dim">joined</span></div>`,
+  `<div class="ev panel">${g('swap','style="color:var(--blue)"')} ${head('crew',1)} Mango <span class="dim">switched to</span> <span style="color:var(--blue)">Blue</span></div>`,
+  `<div class="ev panel">${g('leave','style="color:var(--red)"')} ${head('dm',2)} Sandy <span class="dim">left</span></div>`,
+];
+function hpColor(f) { // green > 70 %, yellow 50, amber 30, red < 20 (blended)
+  const stops = [[0, [255,74,60]], [0.2, [255,90,60]], [0.3, [255,150,40]], [0.5, [245,205,60]], [0.7, [90,209,90]], [1, [90,209,90]]];
+  for (let i = 1; i < stops.length; i++) if (f <= stops[i][0]) { const [a, ca] = stops[i-1], [b, cb] = stops[i]; const t = (f - a) / (b - a); return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * t)).join(',')})`; }
+  return 'rgb(90,209,90)';
+}
+function setHp(hp, chip, regen) {
+  document.getElementById('hpHead').innerHTML = head('swat', 0, 5);
+  const fill = document.getElementById('hpFill');
+  fill.style.width = hp + '%'; fill.style.background = hpColor(hp / 100);
+  const c = document.getElementById('hpChip'); c.style.left = hp + '%'; c.style.width = chip + '%';
+  const s = document.getElementById('hpSweep'); s.hidden = !regen; s.style.left = (hp - 14) + '%';
+  document.getElementById('hpNum').textContent = hp; document.getElementById('hpNum').style.color = hp < 30 ? hpColor(hp / 100) : '';
+}
+function strip(cur) {
+  const slots = [['1', sil('rifle')], ['2', sil('pistol')], ['3', sil('knife')], ['4', sil('frag','sil') + '×1'], ['5', sil('flash','sil') + '×2'], ['6', sil('smoke','sil') + '×1']];
+  return `<div class="strip">${slots.map(([k, s], i) => `<div class="s${i === cur ? ' on' : ''}"><span class="k">${k}</span>${s}</div>`).join('')}</div>`;
+}
+const SLOTS = [['1', 'rifle', 'KV-47', ''], ['2', 'pistol', 'SERVICE', ''], ['3', 'knife', 'BUTTERFLY', ''], ['4', 'frag', 'FRAG', '×1'], ['5', 'flash', 'FLASHBANG', '×2'], ['6', 'smoke', 'SMOKE', '×1']];
+// Expanded list (for ~2 s after a switch): one row per slot, 1 at the top.
+const list = (cur) => `<div class="list">${SLOTS.map(([k, w, n, c], i) => `<div class="s${i === cur ? ' on' : ''}"><span class="k">${k}</span>${n}${sil(w)}<span class="c">${c}</span></div>`).join('')}</div>`;
+// Collapsed: grenades as tiny pips stacked above the current weapon.
+const pips = () => `<div class="pips">${SLOTS.slice(3).map(([k, w, , c]) => `<div class="pip">${c}${sil(w)}</div>`).join('')}</div>`;
+const reset = (zm = false) => {
+  frameEl.classList.toggle('zm', zm);
+  for (const el of document.querySelectorAll('.mm, .score')) el.hidden = zm;
+  document.getElementById('zm').hidden = !zm;
+  hp.classList.remove('ghost');
+  kc.hidden = true; hp.hidden = false; wp.hidden = false;
+  banner.innerHTML = ''; pop.textContent = ''; feed.innerHTML = ''; events.innerHTML = '';
+};
+const views = {
+  play() {
+    reset();
+    feed.innerHTML = feedRows.join(''); events.innerHTML = evRows.join('');
+    banner.innerHTML = `<div class="t">${g('bolt')} DOUBLE KILL</div><div class="s2">HEADSHOT · REVENGE</div>`;
+    setHp(76, 0, true);
+    wp.innerHTML = pips() + sil('rifle','big') + `<div class="name"><span class="att">${g('optic')}${g('supp')}${g('laser','style="color:var(--red)"')}</span>KV-47 <span class="mode">AUTO</span></div><div class="ammo"><b>24</b><small>/ 30</small></div>`;
+  },
+  nade() {
+    reset();
+    feed.innerHTML = feedRows.slice(0, 2).join('');
+    setHp(18, 22, false);
+    wp.innerHTML = list(4) + sil('flash','big') + `<div class="name">FLASHBANG <span class="mode">COOK</span></div><div class="ammo"><b>2</b><small>left</small></div>`;
+  },
+  zm() {
+    reset(true);
+    events.innerHTML = `<div class="ev panel">${g('skull','style="color:var(--red)"')} ${head('crew',1)} Mango <span class="dim">is down · revive</span></div>`;
+    hp.classList.add('ghost');
+    setHp(41, 0, false);
+    wp.innerHTML = `<div class="ammo"><b>11</b><small>/ 30</small></div>`;
+  },
+  kc() {
+    reset();
+    feed.innerHTML = feedRows.slice(0, 3).join('');
+    hp.hidden = true; wp.hidden = true; kc.hidden = false;
+    kcCard.innerHTML = `<div class="by">KILLED BY</div>
+      <div class="row">${head('ins', 2, 7)}
+        <div class="who"><div class="kname">Viper ${g('crown','style="color:var(--accent)"')}</div>
+          <div class="streak">ON A 7 STREAK · UNSTOPPABLE</div>
+          <div class="hpline">HP <div class="bar"><div style="width:34%;height:100%;background:${hpColor(.34)}"></div></div> 34 · 23 m</div></div>
+        <div class="gun">${sil('awp','big')}<div class="mods"><span style="color:var(--red)">${g('hs')} HEADSHOT</span><span>${g('wall')} WALLBANG</span></div></div>
+      </div>
+      <div class="dmg"><div class="tk">Taken <b>100</b> in 1 hit · 1 head</div><div class="gv">Given <b>66</b> in 3 hits</div></div>
+      <div class="foot"><div class="ring"><i>2</i></div> Respawning · <span class="key">B</span> loadout · <span class="key">Tab</span> scores</div>`;
+  },
+};
+const frameEl = document.getElementById('frame');
+const feed = document.getElementById('feed'), events = document.getElementById('events'), banner = document.getElementById('banner'), pop = document.getElementById('pop');
+const hp = document.getElementById('hp'), wp = document.getElementById('wp'), kc = document.getElementById('kc'), kcCard = document.getElementById('kcCard');
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  views[b.dataset.v]();
+}));
+// Fit the 1280 x 720 frame into narrow windows.
+views[new URLSearchParams(location.search).get('v') || 'play']();
+const fit = () => { frameEl.style.zoom = String(Math.min(1, (document.documentElement.clientWidth - 32) / 1280)); };
+fit(); addEventListener('resize', fit);
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+/**
+ * Keyboard + mouse input with pointer lock.
+ * Uses `KeyboardEvent.code` so bindings are layout independent (WASD stays WASD on AZERTY).
+ * Mouse deltas are accumulated between frames and consumed by the camera every render frame.
+ */
+export class Input {
+  readonly keys = new Set<string>();
+  /** Keys pressed since last `consumePressed()` — for edge-triggered actions. */
+  private pressed = new Set<string>();
+  /** Accumulated wheel steps (+1 = scrolled down) since last consumeWheel(). */
+  private wheel = 0;
+  mouseDX = 0;
+  mouseDY = 0;
+  fire = false;
+  ads = false;
+  locked = false;
+  onLockChange: (locked: boolean) => void = () => {};
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    window.addEventListener('keydown', (e) => {
+      if (this.typing) return;
+      if (!this.locked && (!this.keysOnly() || e.ctrlKey || e.metaKey || e.altKey)) return; // (a spectator's browser shortcuts are the browser's)
+      if (['Space', 'Tab', 'KeyR', 'F3', 'ArrowLeft', 'ArrowRight'].includes(e.code) || e.ctrlKey) e.preventDefault();
+      if (!this.keys.has(e.code)) this.pressed.add(e.code);
+      this.keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.reset());
+
+    document.addEventListener('mousemove', (e) => {
+      if (!this.locked) return;
+      this.mouseDX += e.movementX;
+      this.mouseDY += e.movementY;
+    });
+    document.addEventListener('mousedown', (e) => {
+      if (!this.locked) return;
+      if (e.button === 0) this.fire = true;
+      if (e.button === 2) this.ads = true;
+    });
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.fire = false;
+      if (e.button === 2) this.ads = false;
+    });
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.locked && e.deltaY !== 0) this.wheel += Math.sign(e.deltaY);
+      },
+      { passive: true },
+    );
+
+    document.addEventListener('pointerlockchange', () => {
+      this.locked = document.pointerLockElement === this.canvas;
+      if (!this.locked) this.reset();
+      // Going fullscreen can drop the pointer lock for a moment; it is taken back once the switch is done
+      // (see goFullscreen), so don't flash the pause menu for it.
+      if (!this.locked && this.fsSwitching) return;
+      this.onLockChange(this.locked);
+    });
+  }
+
+  /** Keys count without the mouse being taken: a spectator's (main.ts sets it). */
+  keysOnly: () => boolean = () => false;
+
+  /** Chat box open: game keys are ignored (and let go) until it closes. */
+  typing = false;
+  setTyping(v: boolean) {
+    this.typing = v;
+    this.keys.clear();
+    this.pressed.clear();
+    this.fire = false;
+  }
+
+  /** True while a fullscreen switch we started is in flight. */
+  private fsSwitching = false;
+
+  /**
+   * Request pointer lock with raw (unaccelerated) mouse input where supported (Chrome/Edge), then go fullscreen and
+   * take the keyboard (see goFullscreen).
+   *
+   * Order matters: Chrome only grants pointer lock straight after a click, and requestFullscreen() uses that click up.
+   * So the pointer lock is requested first, synchronously, and fullscreen follows without being awaited.
+   */
+  async lock(): Promise<void> {
+    const locking = this.requestLock();
+    if (!this.skipFullscreen()) this.goFullscreen();
+    await locking;
+  }
+
+  /**
+   * True while fullscreen isn't needed (owner, 2026-12-19: watchers aren't forced into it). Fullscreen is only there
+   * for Keyboard Lock (Ctrl+W while crouch-walking); someone watching never crouches, so a click just takes the mouse.
+   * They can still go fullscreen themselves (F11). main.ts sets it.
+   */
+  skipFullscreen: () => boolean = () => false;
+
+  private async requestLock(): Promise<void> {
+    try {
+      // `unadjustedMovement` disables OS mouse acceleration — important for consistent aim.
+      await (this.canvas.requestPointerLock as (o?: object) => Promise<void>)({ unadjustedMovement: true });
+    } catch {
+      try {
+        await this.canvas.requestPointerLock();
+      } catch {
+        /* user dismissed or browser refused */
+      }
+    }
+  }
+
+  /**
+   * Fullscreen + Keyboard Lock (Chrome/Edge). Browsers keep Ctrl+W / Ctrl+T / Ctrl+N for themselves and ignore
+   * preventDefault, so crouch-walking (Ctrl+W) closed the tab; Keyboard Lock is the only way a page receives those,
+   * and it only works in element fullscreen. Escape is NOT locked: it still frees the mouse (and leaves fullscreen).
+   * Firefox / Safari have no Keyboard Lock: they stay windowed, and the leave-page prompt (main.ts) is the fallback.
+   */
+  /**
+   * Fullscreen is worth asking for (Keyboard Lock exists: Chrome / Edge) and we aren't in it. The pause menu's first
+   * button is then FULLSCREEN, not RESUME (owner, 2026-12-18): going fullscreen drops the pointer lock, so one button
+   * doing both often needed a second click to actually resume.
+   */
+  get wantsFullscreen(): boolean {
+    const kb = (navigator as Navigator & { keyboard?: { lock?: unknown } }).keyboard;
+    return !!kb?.lock && !document.fullscreenElement && !this.skipFullscreen();
+  }
+
+  /** Fullscreen only (the pause menu's FULLSCREEN button): the mouse stays free; RESUME takes it after. */
+  fullscreen(): void {
+    this.goFullscreen(false);
+  }
+
+  private goFullscreen(relock = true) {
+    const kb = (navigator as Navigator & { keyboard?: { lock?: (codes?: string[]) => Promise<void> } }).keyboard;
+    if (!kb?.lock) return;
+    const keys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyN', 'KeyF', 'KeyG', 'KeyB', 'KeyC',
+      'KeyZ', 'KeyX', 'KeyV', 'Space', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
+    if (document.fullscreenElement) {
+      kb.lock(keys).catch(() => {});
+      return;
+    }
+    this.fsSwitching = true;
+    document.documentElement
+      .requestFullscreen({ navigationUI: 'hide' })
+      .then(() => kb.lock!(keys))
+      .catch(() => {}) // refused: play windowed, nothing else changes
+      .finally(() => {
+        this.fsSwitching = false;
+        if (this.locked || !relock) return;
+        // The switch dropped the lock: take it back (allowed without a click once fullscreen). If the browser
+        // says no, fall back to the normal unlocked state, i.e. the pause menu, where one click resumes.
+        void this.requestLock().then(() => {
+          if (!this.locked) this.onLockChange(false);
+        });
+      });
+  }
+
+  down(code: string): boolean {
+    return this.keys.has(code);
+  }
+
+  consumePressed(code: string): boolean {
+    return this.pressed.delete(code);
+  }
+
+  clearPressed(): void {
+    this.pressed.clear();
+  }
+
+  consumeWheel(): number {
+    const w = this.wheel;
+    this.wheel = 0;
+    return w;
+  }
+
+  consumeMouse(): [number, number] {
+    const d: [number, number] = [this.mouseDX, this.mouseDY];
+    this.mouseDX = 0;
+    this.mouseDY = 0;
+    return d;
+  }
+
+  private reset() {
+    this.keys.clear();
+    this.pressed.clear();
+    this.fire = false;
+    this.ads = false;
+    this.mouseDX = 0;
+    this.mouseDY = 0;
+  }
+}
