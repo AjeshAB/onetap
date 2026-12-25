@@ -68,6 +68,28 @@ View by view it is 2 to 4% (median), 1.5 times in the worst one. A match with bo
 The two modes were played in different places, so the matches say that it fits, not what the view costs. In them the graphics timer read up to 35 ms on this Mac in
 One Tap (26 in Team Deathmatch) though no frame was late; with the cap off the same scenes take under 3 ms, so don't trust that timer here.
 
+## Attachments (2026-12-25)
+
+Measured on a **MacBook with an Apple M5** (Mac17,3), headless Chrome at an Air's size, 1.5×. **Not measured on the M4 Air: that is still to be done.**
+`perf.mjs match <url> 25 --map ... [--parts]`, one run each, a match with bots. "Before" is v1.11.0; "none fitted" is this version with bare guns; with `--parts`
+everybody has parts, and you hold a sight, a suppressor and a laser. Every frame was on time in every run, 16.8 ms at most.
+
+| Median / 99% / most | Script, ms | Draw calls | Triangles | Shader programs |
+|---|---|---|---|---|
+| Saffron, before | 1.6 / 3.1 / 4.1 | 20 / 54 / 60 | 46k / 137k / 143k | 23 |
+| Saffron, none fitted | 1.7 / 3.1 / 4.9 | 31 / 65 / 81 | 86k / 147k / 163k | 27 |
+| Saffron, parts (Micro Dot) | 2.1 / 3.6 / 4.8 | 41 / 105 / 108 | 88k / 165k / 169k | 27 |
+| Saffron, parts (Combat 2×) | 1.7 / 3.4 / 4.4 | 41 / 96 / 101 | 114k / 156k / 161k | 27 |
+| Afterhours, before | 1.8 / 3.3 / 4.4 | 27 / 49 / 52 | 113k / 173k / 174k | **32** |
+| Afterhours, none fitted | 1.8 / 3.4 / 4.2 | 34 / 53 / 56 | 117k / 176k / 178k | **36** |
+| Afterhours, parts (Micro Dot) | 1.7 / 3.2 / 4.5 | 34 / 72 / 77 | 96k / 143k / 146k | **36** |
+| Afterhours, parts (Combat 2×) | 1.7 / 3.2 / 3.9 | 33 / 73 / 75 | 99k / 181k / 186k | **36** |
+
+- The matches are played in different places, so compare them loosely: they say that it fits, not what a part costs.
+- **Afterhours is over the 30 shader programs**: it was at 32 before, and attachments add four, fitted or not, because they are all made at the start. None was
+  made during play (`newShaders` 0).
+- `perf.mjs stalls ... 35 --parts`: no long frame once the match is on. Going in, the longest was 100 to 133 ms over two runs (100 before, one run).
+
 ## Water (2026-12-22)
 
 Measured on the owner's PC in a private room with 7 bots, the pool on Afterhours filling the screen, bullets hitting it
