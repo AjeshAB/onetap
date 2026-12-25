@@ -5,13 +5,14 @@ import {
   TICK_RATE, aimDir, bulletDamage, meleeDamage, speedMulOf, applyTuning, sanitizeTune, createMapWorld, createWeaponState,
   decodeInput, eyeOf, footSpeed, initPhysics, isValidInput, KILL_MOD, MAPS, mapVariantId, ROOM_MATCH, CHAT_MAX, WEAPONS,
   slotFlags, rayHitPlayer, sanitizeName, shotRng, tickWeapon, noCheats, KICKED_CODE, ClubDj, ONE_HIT_KILL, ffaTeam,
-  navFor, oneTapKills, oneTapLoadout, oneTapMap, powerOut, ONETAP, STATIC_FILTER,
+  navFor, oneTapKills, oneTapLoadout, oneTapMap, powerOut, ONETAP, STATIC_FILTER, cleanAttachments, effectiveGun, modsFor, railIs, sameMods,
+  PRIMARIES, SECONDARIES,
   type TimeOfDay, type SpecStateMsg, type KillcamMsg, type VotesMsg,
   type PingsMsg, type MigrateMsg, type ChatMsg, type AckMsg, type CreateRoomOptions, type DamageMsg, type DeathMsg,
   type DecodedInput, type HitMsg, type HitboxPose, type HitZone, type InputCmd, type RoomMetadata, type JoinRoomOptions,
   type LoadoutIds, type WeaponDef, type MatchAwards, type MatchMsg, type MatchPhase, type MapDef, type RosterEntry,
   type SnapPlayer, type SnapshotMsg, type SpawnMsg, type Vec3, type WeaponState, type WelcomeMsg, type CheatFlags,
-  type SpawnPoint,
+  type SpawnPoint, type GunAttachments, type WeaponMods,
 } from '@blockops/shared';
 import { Cheats } from './Cheats.ts';
 import { pickFfaSpawn } from './ffaSpawn.ts';
@@ -23,8 +24,9 @@ import { BOT_NAMES, BOT_PROFILES, BOT_SKILL_IDS, pickBotLoadout, type BotSkillId
 
 /** A* searches allowed per room per server tick (all bots together): path planning never spikes a tick. */
 const PATHS_PER_TICK = 1;
-/** Gunfire hearing range for bots (m; CS: 2000 u; snipers carry further). */
+/** Gunfire hearing range for bots (m; CS: 2000 u, 1000 u suppressed; snipers carry further). */
 const HEAR_SHOT = 50;
+const HEAR_SUPPRESSED = 25;
 const HEAR_SNIPER = 120;
 
 /** Position history kept per player for lag compensation (ticks). */
@@ -103,6 +105,8 @@ interface ServerPlayer {
   loadout: WeaponDef[];
   loadoutIds: LoadoutIds;
   pendingLoadout: LoadoutIds | null;
+  /** The parts they've chosen, by gun. What is really on the guns in their hands: `weapon`. */
+  att: GunAttachments;
   spawnTick: number;
   firedSinceSpawn: boolean;
   weapon: WeaponState;
@@ -378,12 +382,24 @@ export class MatchRoom extends Room {
       if (!p) return;
       const want = oneTapLoadout(ids);
       if (this.canSwapNow(p)) {
-        this.applyLoadout(p, want);
-        client.send('loadout', want);
-        this.broadcastRoster();
+        this.giveLoadout(p, want);
       } else p.pendingLoadout = want;
     });
 
+    this.onMessage('attach', (client, att: unknown) => {
+      const p = this.players.get(client.sessionId);
+      if (!p) return;
+      p.att = cleanAttachments(att);
+      const had = modsOf(p.weapon), want = modsFor(p.loadout, p.att);
+      p.weapon.optic = want.optic; // (only looks and their own zoom)
+      if (this.canSwapNow(p)) {
+        p.weapon.suppressed = want.suppressed;
+        p.weapon.rail = want.rail;
+      }
+      if (sameMods(had, modsOf(p.weapon))) return;
+      client.send('mods', modsOf(p.weapon));
+      this.broadcastRoster();
+    });
 
     this.onMessage('ping', (client, t: unknown) => {
       if (Number.isFinite(t)) client.send('pong', t);
@@ -462,6 +478,7 @@ export class MatchRoom extends Room {
       loadout: makeLoadout(DEFAULT_LOADOUT),
       loadoutIds: [...DEFAULT_LOADOUT],
       pendingLoadout: oneTapLoadout(options.loadout),
+      att: cleanAttachments(options.att),
       spawnTick: 0,
       firedSinceSpawn: false,
       inputs: new InputBudget(),
@@ -627,7 +644,7 @@ export class MatchRoom extends Room {
     const key = `bot-${this.freeId()}-${this.serverTick}`;
     // Stand-in client: bots get no messages.
     const stub = { sessionId: key, id: key, send() {}, leave() {}, error() {} } as unknown as Client;
-    const p = this.addPlayer(stub, name, { loadout: pickBotLoadout() }, skill);
+    const p = this.addPlayer(stub, name, { loadout: pickBotLoadout(), att: DEV_TUNING && this.createOpts.botParts ? randomParts() : undefined }, skill);
     this.respawn(p, false);
     console.log(`[room ${this.roomId}] ${p.name} (${skill}) joined`);
     return p;
@@ -676,9 +693,7 @@ export class MatchRoom extends Room {
         const p = sp(q);
         const ids: LoadoutIds = [...p.loadoutIds];
         ids[gun.class === 'pistol' ? 1 : 0] = gun.id;
-        this.applyLoadout(p, ids);
-        p.client.send('loadout', ids);
-        this.broadcastRoster();
+        this.giveLoadout(p, ids);
       },
       teleport: (q, to) => {
         const p = sp(q), t = sp(to);
@@ -732,7 +747,7 @@ export class MatchRoom extends Room {
   /** Bots within earshot of a gunshot. */
   private botsHear(shooter: ServerPlayer, eye: Vec3, def: WeaponDef | undefined) {
     if (!this.botSkill) return;
-    const range = def?.kind === 'gun' && def.class === 'sniper' ? HEAR_SNIPER : HEAR_SHOT;
+    const range = def?.kind === 'gun' && def.class === 'sniper' ? HEAR_SNIPER : shooter.weapon.suppressed[shooter.weapon.slot] ? HEAR_SUPPRESSED : HEAR_SHOT;
     for (const o of this.players.values()) {
       if (!o.bot || !o.alive || o === shooter) continue;
       const f = o.body.feet;
@@ -786,23 +801,25 @@ export class MatchRoom extends Room {
     p.alive = true;
     p.spawnTick = this.serverTick;
     p.firedSinceSpawn = false;
+    let news = false;
     if (p.pendingLoadout) {
       p.loadoutIds = p.pendingLoadout;
       p.pendingLoadout = null;
-      if (notify) this.broadcastRoster();
+      news = true;
     }
     p.loadout = makeLoadout(p.loadoutIds);
     p.protectedUntil = this.serverTick + Math.round(COMBAT.spawnProtection * TICK_RATE);
     p.damageLog.clear();
     p.life.clear();
     // Keep the held slot (the client's Weapon.reset() does the same), so draw timers stay in sync.
-    const slot = p.weapon.slot;
-    p.weapon = createWeaponState(p.loadout);
+    const slot = p.weapon.slot, had = modsOf(p.weapon), mods = modsFor(p.loadout, p.att);
+    p.weapon = createWeaponState(p.loadout, mods);
     p.weapon.slot = slot;
+    if (notify && (news || !sameMods(had, mods))) this.broadcastRoster();
     p.weapon.accuracy = p.loadout[slot]?.kind === 'gun' ? (p.loadout[slot] as { accuracy: { init: number } }).accuracy.init : 0;
     const msg: SpawnMsg = {
       x: best.p[0], y: best.p[1], z: best.p[2], yaw: p.yaw, protectedFor: COMBAT.spawnProtection,
-      loadout: [...p.loadoutIds], maxHp: this.maxHp,
+      loadout: [...p.loadoutIds], maxHp: this.maxHp, mods,
     };
     if (notify) p.client.send('spawn', msg);
     return msg;
@@ -813,13 +830,21 @@ export class MatchRoom extends Room {
     return p.alive && !p.firedSinceSpawn && this.serverTick - p.spawnTick <= LOADOUT_GRACE_TICKS;
   }
 
-  /** Swap weapons right now (fresh weapon state, same slot) — client does the same when it gets 'loadout'. */
+  /** Swap weapons right now and tell everyone. */
+  private giveLoadout(p: ServerPlayer, ids: LoadoutIds) {
+    this.applyLoadout(p, ids);
+    p.client.send('loadout', p.loadoutIds);
+    p.client.send('mods', modsOf(p.weapon));
+    this.broadcastRoster();
+  }
+
+  /** (Fresh weapon state, same slot: the client does the same when it gets 'loadout'.) */
   private applyLoadout(p: ServerPlayer, ids: LoadoutIds) {
     p.loadoutIds = [...ids];
     p.loadout = makeLoadout(p.loadoutIds);
     p.pendingLoadout = null;
     const slot = p.weapon.slot;
-    p.weapon = createWeaponState(p.loadout);
+    p.weapon = createWeaponState(p.loadout, modsFor(p.loadout, p.att));
     p.weapon.slot = slot;
     const d = p.loadout[slot];
     p.weapon.accuracy = d?.kind === 'gun' ? d.accuracy.init : 0;
@@ -896,7 +921,7 @@ export class MatchRoom extends Room {
       cmd.move.forward = cmd.move.right = 0;
       cmd.move.jump = cmd.move.crouch = cmd.move.sprint = cmd.move.ads = false;
       cmd.jumpPressed = false;
-      cmd.weapon = { ...FROZEN_WEAPON, slot: p.weapon.slot };
+      cmd.weapon = { ...FROZEN_WEAPON, slot: p.weapon.slot, railOn: cmd.weapon.railOn };
     }
 
     p.ads = cmd.move.ads;
@@ -922,10 +947,11 @@ export class MatchRoom extends Room {
     const eye = eyeOf(f.x, f.y, f.z, m.crouched);
     const def = p.loadout[p.weapon.slot]!;
     if (def.kind === 'gun') {
+      const gun = effectiveGun(def, !!p.weapon.suppressed[p.weapon.slot]);
       for (const shot of res.shots) {
         // CS: bullets go where view + punch points, plus spread.
         const dir = aimDir(cmd.move.yaw + shot.aimYaw, cmd.pitch + shot.aimPitch, shot.spreadX, shot.spreadY);
-        this.fireHitscan(p, eye, dir, def.range, cmd.renderTick, (zone, dist) => (oneTapKills(def, zone, false) ? ONE_HIT_KILL : bulletDamage(def, dist, zone)), def.id, true);
+        this.fireHitscan(p, eye, dir, def.range, cmd.renderTick, (zone, dist) => (oneTapKills(def, zone, false) ? ONE_HIT_KILL : bulletDamage(gun, dist, zone)), def.id, true);
       }
     } else if (res.swing && def.kind === 'melee') {
       p.swingTick = this.serverTick;
@@ -1299,6 +1325,9 @@ export class MatchRoom extends Room {
         (!p.alive ? PF.DEAD : 0) |
         (this.serverTick < p.protectedUntil ? PF.PROTECTED : 0) |
         slotFlags(p.weapon.slot) |
+        (p.weapon.suppressed[p.weapon.slot] ? PF.SUPPRESSED : 0) |
+        (p.weapon.railOn && railIs(p.weapon.rail[p.weapon.slot], 'laser') ? PF.LASER : 0) |
+        (p.weapon.railOn && railIs(p.weapon.rail[p.weapon.slot], 'light') ? PF.LIGHT : 0) |
         (p.weapon.reloading > 0 ? PF.RELOADING : 0) |
         (this.serverTick - p.swingTick < SWING_FLAG_TICKS ? PF.SWING | (p.swingStab ? PF.STAB : 0) : 0);
       const f = p.body.feet;
@@ -1329,6 +1358,7 @@ export class MatchRoom extends Room {
         (m.crouched ? SPEC_F.CROUCHED : 0) |
         (m.sprinting ? SPEC_F.SPRINTING : 0) |
         (m.slideTime > 0 ? SPEC_F.SLIDING : 0) |
+        (st.railOn ? SPEC_F.RAIL_ON : 0) |
         (this.serverTick - t.swingTick < SWING_FLAG_TICKS ? SPEC_F.SWING | (t.swingStab ? SPEC_F.STAB : 0) : 0);
       const msg: SpecStateMsg = [
         this.serverTick, t.id, round(f.x), round(f.y), round(f.z), round(t.yaw, 1e4), round(t.pitch, 1e4), Math.max(0, Math.round(t.hp)),
@@ -1368,11 +1398,21 @@ export class MatchRoom extends Room {
       assists: p.assists,
       hs: p.headshots,
       loadout: [...p.loadoutIds],
+      ...(hasParts(p.weapon) ? { mods: modsOf(p.weapon) } : {}),
       ...(p.bot ? { bot: true } : {}),
       ...(p.spec ? { spec: true } : {}),
     }));
     this.broadcast('roster', roster);
   }
+}
+
+const modsOf = (w: WeaponState): WeaponMods => ({ suppressed: [...w.suppressed], optic: [...w.optic], rail: [...w.rail] });
+const hasParts = (w: WeaponState) => w.suppressed.some(Boolean) || w.optic.some(Boolean) || w.rail.some(Boolean);
+
+/** Testing (CreateRoomOptions.botParts): something in every place it can go. */
+function randomParts(): GunAttachments {
+  const any = (list?: readonly string[]) => list?.[Math.floor(Math.random() * list.length)];
+  return Object.fromEntries([...PRIMARIES, ...SECONDARIES].map((g) => [g.id, { optic: any(g.slots?.optic), barrel: any(g.slots?.barrel), rail: any(g.slots?.rail) }]));
 }
 
 /** Round for the wire (remote-player positions only; owner acks stay full precision). */
