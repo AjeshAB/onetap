@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { bindable, cleanBinds, defaultBinds, isBound, rebind } from '../apps/client/src/input/keybinds.ts';
+import { keyLabel } from '../apps/client/src/ui/keyHints.ts';
 
 let fails = 0;
 const test = (what: string, run: () => void) => {
@@ -52,6 +53,17 @@ test('no key does two things after loading', () => {
   const old = cleanBinds({ jump: ['KeyB', ''] }); // loadout missing from the save: its default B is taken
   assert.deepEqual(old.jump, ['KeyB', '']);
   assert.deepEqual(old.loadout, ['', '']);
+});
+
+test('what a key is called', () => {
+  const labels = { KeyW: 'W', Digit1: '1', Space: 'SPACE', Tab: 'TAB', ShiftLeft: 'SHIFT', ShiftRight: 'R SHIFT', ControlLeft: 'CTRL', ControlRight: 'R CTRL',
+    AltLeft: 'ALT', Slash: '/', ArrowUp: '↑', Numpad5: 'NUM 5', Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'M4', Mouse4: 'M5', '': '–' };
+  for (const [c, l] of Object.entries(labels)) assert.equal(keyLabel(c), l);
+});
+test('by what is printed on it, where the browser knows', () => {
+  const azerty = new Map([['KeyW', 'z']]);
+  assert.equal(keyLabel('KeyW', azerty), 'Z');
+  assert.equal(keyLabel('Space', azerty), 'SPACE');
 });
 
 console.log(fails ? `${fails} FAILED` : 'all PASS');

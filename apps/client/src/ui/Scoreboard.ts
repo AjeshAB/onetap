@@ -1,4 +1,5 @@
 import { glyph } from './HudIcons.ts';
+import { kbd } from './keyHints.ts';
 import { pingCell } from './Segments.ts';
 import { ENEMY_CSS, MATE_CSS } from './teamColors.ts';
 
@@ -105,6 +106,6 @@ export class ScoreTablet {
     const k = boardKey(d);
     if (k === this.key) return;
     this.key = k;
-    this.screen.innerHTML = boardHead(d) + boardTable(d) + `<p class="sb-hint">Hold <kbd>Tab</kbd> · <kbd>Esc</kbd> for the match menu</p>`;
+    this.screen.innerHTML = boardHead(d) + boardTable(d) + `<p class="sb-hint">Hold ${kbd('scoreboard')} · <kbd>Esc</kbd> for the match menu</p>`;
   }
 }

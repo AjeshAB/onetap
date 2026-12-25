@@ -33,6 +33,8 @@ export interface LoadoutHost {
   unlock(): void;
   relock(): void;
   enabled(): boolean;
+  /** Is this key or mouse button the player's loadout key? */
+  isLoadoutKey(code: string): boolean;
   /** In a match: the MATCH tab (the Esc screen) — room info + actions. null = not in a match (no MATCH tab). */
   match(): MatchTabInfo | null;
   /** The live scoreboard for the MATCH tab (null: none, e.g. practice). */
@@ -148,6 +150,8 @@ function statRows(stats: GunStat[]): HTMLElement {
   return bars;
 }
 
+/** Keys the open tablet uses itself (here, TabletNav, PlayTablet): they win over a loadout key put on the same one. */
+const TABLET_KEYS = new Set(['KeyQ', 'KeyE', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Space', 'Enter', 'NumpadEnter', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const KEY_F = '<i class="key-glyph cap">F</i>';
 
 export class LoadoutPanel {
@@ -192,6 +196,7 @@ export class LoadoutPanel {
           e.stopImmediatePropagation();
           return;
         }
+        const loadoutKey = this.host.isLoadoutKey(e.code) && !(this.open && TABLET_KEYS.has(e.code));
         const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
         if (this.open && !typing && this.tab === 'loadout' && this.onLoadoutKey(e)) {
           e.preventDefault();
@@ -211,7 +216,7 @@ export class LoadoutPanel {
         }
         if (this.open && this.host.menu()) {
           // The menu tablet never closes: B goes to LOADOUT, Esc steps back (inside PLAY, then to PLAY).
-          if (e.code === 'KeyB' && !typing) {
+          if (loadoutKey && !typing) {
             e.preventDefault();
             this.showTab('loadout');
           } else if (e.code === 'Escape') {
@@ -223,7 +228,7 @@ export class LoadoutPanel {
           }
           return;
         }
-        if (e.code === 'KeyB' && !typing && (this.open || this.host.enabled())) {
+        if (loadoutKey && !typing && (this.open || this.host.enabled())) {
           e.preventDefault();
           this.toggle();
         } else if (e.code === 'Escape' && this.open) {
@@ -235,6 +240,10 @@ export class LoadoutPanel {
       },
       true,
     );
+    // A loadout key on the mouse: only while the game has the mouse, so clicks on the tablet are just clicks.
+    document.addEventListener('mousedown', (e) => {
+      if (document.pointerLockElement && !this.open && this.host.isLoadoutKey(`Mouse${e.button}`) && this.host.enabled()) this.toggle();
+    });
   }
 
   toggle(tab: TabletTab = 'loadout') {

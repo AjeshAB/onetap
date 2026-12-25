@@ -269,7 +269,7 @@
       </div>
       <div id="warmup" hidden></div>
       <div id="killfeed"></div>
-      <div id="death-card" hidden><small>ELIMINATED BY</small><b id="death-killer"></b><span id="death-weapon"></span><em id="death-timer"></em><small class="dc-hint"><kbd>B</kbd> loadout</small></div>
+      <div id="death-card" hidden><small>ELIMINATED BY</small><b id="death-killer"></b><span id="death-weapon"></span><em id="death-timer"></em><small class="dc-hint"><kbd data-bind="loadout">B</kbd> loadout</small></div>
     </div>
 
     <div id="menu" hidden>
@@ -303,7 +303,7 @@
           <section id="screen-pause" hidden>
             <h2>Paused</h2>
             <button id="play" class="btn big"><b>RESUME</b><small>Click to jump back in</small></button>
-            <button id="open-loadout" class="btn big secondary"><b>LOADOUT</b><small>Pick your guns <kbd>B</kbd></small></button>
+            <button id="open-loadout" class="btn big secondary"><b>LOADOUT</b><small>Pick your guns <kbd data-bind="loadout">B</kbd></small></button>
             <div id="match-actions" class="row" hidden>
               <button id="restart-match" class="btn secondary" hidden>RESTART</button>
             </div>
@@ -336,11 +336,11 @@
         </aside>
 
         <footer class="mm-keys">
-          <span><kbd>WASD</kbd> move</span>
+          <span><span data-binds="forward,left,back,right"></span> move</span>
           <span><kbd>Mouse</kbd> look</span>
-          <span><kbd>LMB</kbd> shoot</span>
-          <span><kbd>RMB</kbd>/<kbd>Z</kbd> aim</span>
-          <span><kbd>B</kbd> loadout</span>
+          <span><kbd data-bind="fire">LMB</kbd> shoot</span>
+          <span><kbd data-bind="aim">RMB</kbd>/<kbd data-bind="aimToggle">Z</kbd> aim</span>
+          <span><kbd data-bind="loadout">B</kbd> loadout</span>
           <span><kbd>Esc</kbd> menu</span>
           <button id="all-keys" class="link">All controls</button>
         </footer>
@@ -400,7 +400,7 @@
               <div class="help-tips">
                 <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><p><b>Health comes back</b> a few seconds after you stop getting hit. Break line of sight and wait.</p></div>
                 <div class="help-tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><p><b>One good shot.</b> A sniper kills wherever it hits. A sidearm has to hit the head.</p></div>
-                <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M3 9h14l2 3v3H3z"/><path d="M7 15v3M13 15v3"/></svg><p><b>Your guns</b> are on LOADOUT, or <kbd>B</kbd> in a game. Pick a sniper, a sidearm and a knife.</p></div>
+                <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M3 9h14l2 3v3H3z"/><path d="M7 15v3M13 15v3"/></svg><p><b>Your guns</b> are on LOADOUT, or <kbd data-bind="loadout">B</kbd> in a game. Pick a sniper, a sidearm and a knife.</p></div>
                 <div class="help-tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><p><b>Your look</b> is on CHARACTER. Upload any 64 by 64 skin PNG.</p></div>
                 <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><p><b>Got a code?</b> Type it on HOST to join a friend. Hosting gives you a code to send.</p></div>
                 <div class="help-tip"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg><p><b>Use the height.</b> A jump takes you onto roofs, and a scoped sniper stays steady in the air.</p></div>
@@ -409,25 +409,26 @@
             <div class="help-keys">
               <h4>CONTROLS</h4>
               <div class="keygrp"><small>MOVE</small>
-                <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><em>move</em></span>
-                <span><kbd>Space</kbd><em>jump</em></span>
-                <span><kbd>Shift</kbd><em>sprint</em></span>
-                <span><kbd>C</kbd><kbd>Ctrl</kbd><em>crouch, slide while sprinting</em></span>
+                <span><span data-binds="forward,left,back,right"></span><em>move</em></span>
+                <span><span data-binds="jump"></span><em>jump</em></span>
+                <span><span data-binds="sprint"></span><em>sprint</em></span>
+                <span><span data-binds="crouch"></span><em>crouch, slide while sprinting</em></span>
               </div>
               <div class="keygrp"><small>FIGHT</small>
-                <span><kbd>LMB</kbd><em>fire</em></span>
-                <span><kbd>RMB</kbd><kbd>Z</kbd><em>aim (Z toggles, handy on a trackpad)</em></span>
-                <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><em>sniper, sidearm, knife</em></span>
-                <span><kbd>Q</kbd><em>last weapon</em></span>
-                <span><kbd>V</kbd><em>fire mode</em></span>
-                <span><kbd>F</kbd><em>show off your knife or gun</em></span>
+                <span><span data-binds="fire"></span><em>fire</em></span>
+                <span><span data-binds="aim"></span><em>aim</em></span>
+                <span><span data-binds="aimToggle"></span><em>aim on and off, handy on a trackpad</em></span>
+                <span><span data-binds="primary,secondary,melee"></span><em>sniper, sidearm, knife</em></span>
+                <span><span data-binds="lastWeapon"></span><em>last weapon</em></span>
+                <span><span data-binds="fireMode"></span><em>fire mode</em></span>
+                <span><span data-binds="inspect"></span><em>show off your knife or gun</em></span>
               </div>
               <div class="keygrp"><small>GAME</small>
-                <span><kbd>Tab</kbd><em>scoreboard</em></span>
-                <span><kbd>B</kbd><em>loadout</em></span>
-                <span><kbd>/</kbd><em>chat</em></span>
+                <span><span data-binds="scoreboard"></span><em>scoreboard</em></span>
+                <span><span data-binds="loadout"></span><em>loadout</em></span>
+                <span><span data-binds="chat"></span><em>chat</em></span>
                 <span><kbd>Esc</kbd><em>match menu</em></span>
-                <span><kbd>F</kbd><em>ready up in warmup</em></span>
+                <span><span data-binds="inspect"></span><em>ready up in warmup</em></span>
               </div>
             </div>
           </div>

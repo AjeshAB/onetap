@@ -1,10 +1,14 @@
 import { CHAT_MAX, type WeaponDef } from '@blockops/shared';
 import { glyph, hpColor } from './HudIcons.ts';
+import { kbd } from './keyHints.ts';
 import { weaponSilhouette } from './WeaponIcons.ts';
 import { Minimap } from './Minimap.ts';
 import { PerfPanel } from './PerfPanel.ts';
 import { ResultsTablet, type ResultsData } from './ResultsTablet.ts';
 import { ScoreTablet } from './Scoreboard.ts';
+
+/** The weapon slots' keys, top to bottom. */
+const SLOT_KEYS = ['primary', 'secondary', 'melee'] as const;
 
 /** The minimap is off (owner 2026-12-14); its code stays. */
 const MINIMAP_ON = false;
@@ -235,7 +239,7 @@ export class Hud {
       const el = document.createElement('div');
       el.className = 'wp-row';
       // Keycaps like the tablet's; the weapon in hand gets its name under the icon.
-      el.innerHTML = `<span class="wp-main"><span class="ic"><img alt=""></span><span class="nm">${d.name.toUpperCase()}</span></span><i class="key-glyph cap k">${i + 1}</i>`;
+      el.innerHTML = `<span class="wp-main"><span class="ic"><img alt=""></span><span class="nm">${d.name.toUpperCase()}</span></span>${kbd(SLOT_KEYS[i]!, 'i', 'key-glyph cap k')}`;
       const img = el.querySelector('img')!;
       void weaponSilhouette(d.id).then((u) => (img.src = u));
       return el;
@@ -354,8 +358,8 @@ export class Hud {
     if (c.countdown > 0) {
       html = `<b class="wu-title">MATCH STARTS IN <em>${c.countdown}</em></b>`;
     } else {
-      const ready = `<span><span class="wu-ready${c.me ? ' on' : ''}"><kbd>F</kbd>${c.me ? 'READY' : 'READY UP'} · </span>${c.ready} / ${c.players}</span>`;
-      const host = c.host ? `<span class="wu-host">Hold <kbd>F</kbd> to start now<i style="width:${Math.round(c.hold * 100)}%"></i></span>` : '';
+      const ready = `<span><span class="wu-ready${c.me ? ' on' : ''}">${kbd('inspect')}${c.me ? 'READY' : 'READY UP'} · </span>${c.ready} / ${c.players}</span>`;
+      const host = c.host ? `<span class="wu-host">Hold ${kbd('inspect')} to start now<i style="width:${Math.round(c.hold * 100)}%"></i></span>` : '';
       html = `<b class="wu-title">WARMUP <em>${clock(c.left)}</em></b><small>Kills don't count yet</small>${ready}${host}`;
     }
     if (this.last.get('warmup') !== html) {
@@ -585,7 +589,7 @@ export class Hud {
     const card = $('death-card');
     if (!card.dataset.built) {
       card.dataset.built = '1';
-      card.innerHTML = `<div id="dc-body"></div><div id="dc-stats"></div><div class="dc-foot"><span id="dc-ring"><i id="death-timer"></i></span><span id="dc-foot-t">RESPAWNING</span><span class="dc-keys"><kbd>B</kbd> loadout <kbd>Tab</kbd> scores</span></div>`;
+      card.innerHTML = `<div id="dc-body"></div><div id="dc-stats"></div><div class="dc-foot"><span id="dc-ring"><i id="death-timer"></i></span><span id="dc-foot-t">RESPAWNING</span><span class="dc-keys">${kbd('loadout')} loadout ${kbd('scoreboard')} scores</span></div>`;
     }
     const el = $('dc-body');
     el.innerHTML = body;

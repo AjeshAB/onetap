@@ -13,6 +13,8 @@ import { skinStore } from './net/Skins.ts';
 import type * as THREE from 'three';
 import { nudgeSensitivity, parseSensitivity, sensToSlider, sliderToSens } from './ui/sensitivity.ts';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from './ui/settings.ts';
+import { isBound } from './input/keybinds.ts';
+import { readKeyboard, setHintBinds } from './ui/keyHints.ts';
 import { segSlider } from './ui/Segments.ts';
 import { UiSfx } from './audio/UiSfx.ts';
 import { TabletNav } from './ui/TabletNav.ts';
@@ -54,6 +56,7 @@ const canvas = $<HTMLCanvasElement>('game');
 const settings = loadSettings();
 const game = new Game(canvas, settings);
 const lobby = new Lobby();
+setHintBinds(settings.binds);
 
 // ------------------------------------------------------------------ elements
 const menu = $('menu');
@@ -145,6 +148,7 @@ sensBox.addEventListener('change', () => setSens(sensBox.value === game.settings
 sensBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') sensBox.blur(); });
 for (const el of [fov, quality, vol, musicVol, showfps]) el.addEventListener('input', onSettingsChange);
 syncForm(settings);
+void readKeyboard(() => syncForm(game.settings));
 
 // ------------------------------------------------------------------ character (locker + stage)
 const locker = new Locker(
@@ -327,6 +331,7 @@ const loadoutPanel = new LoadoutPanel({
   state: () => game.loadoutState(),
   maxHp: () => game.roomMaxHp,
   enabled: () => !game.replaying,
+  isLoadoutKey: (code) => isBound(game.settings.binds, 'loadout', code),
   board: () => (game.inMatch ? game.scoreboard() : null),
   practice: () => (game.inMatch ? game.practiceInfo() : null),
   match: () => {

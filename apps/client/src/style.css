@@ -328,6 +328,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 
 /* Bottom keys strip */
 .mm-keys { grid-area: keys; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px; font-size: 12px; opacity: 0.75; }
+[data-binds] { display: contents !important; }
 kbd { background: #26272c; border-radius: 3px; padding: 1px 5px; font: 11px ui-monospace, monospace; border-bottom: 2px solid #151619; }
 
 /* Modals (settings, help) */
