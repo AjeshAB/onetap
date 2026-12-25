@@ -55,7 +55,7 @@ All guns still fire the KV-47 profile, and remote players still see the AK.
 | Whisper (suppressed) | `pistol-d` + our suppressor | slim pistol |
 | Sixer (revolver) | `revolver-c` (alts: `revolver-a/b`) | magnum with top rib |
 | Knife (v1 melee) | `att-bayonet` | combat knife |
-| Scope attachment | `att-scope` | for the later attachment system |
+| Scope attachment | `att-scope` | not used |
 
 Research done 2026-12-12 from the store pages (before the decision):
 Licences were read from the store pages and must be re-checked before buying. Triangle counts are mostly unverified.
