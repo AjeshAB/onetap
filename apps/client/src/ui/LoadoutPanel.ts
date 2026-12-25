@@ -254,7 +254,7 @@ export class LoadoutPanel {
           return;
         }
         const loadoutKey = isLoadout && !(this.open && TABLET_KEYS.has(e.code));
-        if (this.open && !typing && this.tab === 'loadout' && this.onLoadoutKey(e)) {
+        if (this.open && !typing && this.tab === 'loadout' && !isShortcut(e, false) && this.onLoadoutKey(e)) {
           e.preventDefault();
           e.stopImmediatePropagation();
           this.root.dispatchEvent(new CustomEvent('tablet-sfx', { detail: e.code.startsWith('Digit') ? 'select' : 'press' }));
