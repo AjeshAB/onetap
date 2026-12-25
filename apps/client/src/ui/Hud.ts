@@ -1,3 +1,4 @@
+import { reticleSvg, type ReticleChoice } from '../render/Reticles.ts';
 import { CHAT_MAX, type WeaponDef } from '@blockops/shared';
 import { glyph, hpColor } from './HudIcons.ts';
 import { kbd } from './keyHints.ts';
@@ -264,7 +265,7 @@ export class Hud {
   }
 
   /** Spread (radians) → crosshair gap in px for the current FOV. */
-  setSpread(spread: number, fovDeg: number, ads: boolean) {
+  setSpread(spread: number, fovDeg: number, ads: boolean, optic = false) {
     const px = (Math.tan(spread) / Math.tan((fovDeg * Math.PI) / 360)) * (window.innerHeight / 2);
     const gap = Math.round(4 + Math.min(px, 60));
     if (gap !== this.lastGap) {
@@ -272,7 +273,17 @@ export class Hud {
       this.crosshair.style.setProperty('--gap', `${gap}px`);
     }
     this.crosshair.classList.toggle('ads', ads);
+    this.crosshair.classList.toggle('optic', ads && optic); // (its reticle replaces the dot)
   }
+  /** The reticle of the sight you're looking through (null: none). */
+  setReticle(r: ReticleChoice | null) {
+    if (r === this.reticle) return;
+    this.reticle = r;
+    const el = $('reticle');
+    el.innerHTML = r ? reticleSvg(r.shape, r.color, 64) : '';
+    el.hidden = !r;
+  }
+  private reticle: ReticleChoice | null = null;
 
   /** You hit somebody; `kill`: and that was it for them (bigger, red, a moment longer). */
   hit(head: boolean, kill = false) {

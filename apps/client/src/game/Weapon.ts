@@ -8,6 +8,7 @@ import {
   meleeDamage,
   createWeaponState,
   currentSpread,
+  gunInHand,
   shotRng,
   tickWeapon,
   type GunDef,
@@ -16,6 +17,7 @@ import {
   type MeleeDef,
   type WeaponDef,
   type WeaponInput,
+  type WeaponMods,
   type WeaponState,
   NOT_PEOPLE_ONLY,
 } from '@blockops/shared';
@@ -73,15 +75,29 @@ export class Weapon {
   }
 
   /** New weapons (spawn or loadout change): fresh state, same slot — the server does the same. */
-  setLoadout(ids: LoadoutIds) {
+  setLoadout(ids: LoadoutIds, mods?: WeaponMods) {
     this.loadoutIds = [...ids];
     this.loadout = makeLoadout(this.loadoutIds);
+    this.mods = mods;
     this.reset();
   }
+  private mods: WeaponMods | undefined;
 
+  /** Other parts on the guns you have (the rest of their state stays): the server's 'mods', or practice. */
+  setMods(m: WeaponMods) {
+    this.mods = m;
+    const { st } = this;
+    st.suppressed = [...m.suppressed];
+    st.optic = [...m.optic];
+    st.rail = [...m.rail];
+  }
+  get suppressed(): boolean {
+    return !!this.st.suppressed[this.st.slot];
+  }
+
+  /** The gun in hand, with the numbers it has with its suppressor on. */
   get gun(): GunDef | null {
-    const d = this.def;
-    return d.kind === 'gun' ? d : null;
+    return gunInHand(this.loadout, this.st);
   }
   get ads() {
     return this.st.ads;
@@ -101,7 +117,7 @@ export class Weapon {
 
   reset() {
     const slot = this.st.slot;
-    this.st = createWeaponState(this.loadout);
+    this.st = createWeaponState(this.loadout, this.mods);
     this.st.slot = slot;
     const d = this.loadout[slot];
     if (d?.kind === 'gun') this.st.accuracy = d.accuracy.init;
