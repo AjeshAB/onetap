@@ -357,10 +357,13 @@ output { font-variant-numeric: tabular-nums; opacity: 0.8; }
 }
 
 /* ---------- Sniper scope overlay (ADR-0005) ---------- */
-#scope { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 0 40vmin, rgba(0, 0, 0, 0.85) 40.4vmin, #000 41.5vmin); }
-#scope i { position: absolute; background: rgba(0, 0, 0, 0.9); }
-#scope .h { left: 50%; top: 50%; width: 80vmin; height: 2px; transform: translate(-50%, -1px); }
-#scope .v { left: 50%; top: 50%; width: 2px; height: 80vmin; transform: translate(-1px, -50%); }
+/* (Owner, 2026-12-25: like Roblox's one-shot games. A clear round glass with a hair-thin cross, and the world around it dimmed, not black.) */
+#scope { --r: 37.5vmin; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, transparent calc(var(--r) - 0.5px), rgba(4, 6, 12, 0.95) var(--r) calc(var(--r) + 1.5px), rgba(6, 9, 18, 0.76) calc(var(--r) + 2.5px)); }
+/* (The faint light edge keeps the lines visible on the night maps.) */
+#scope i { position: absolute; left: 50%; top: 50%; background: rgba(0, 0, 0, 0.92); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.28); }
+#scope .h { width: calc(var(--r) * 2); height: 1px; transform: translateX(-50%); }
+#scope .v { width: 1px; height: calc(var(--r) * 2); transform: translateY(-50%); }
 
 /* ---------- Combat feedback (M3) ---------- */
 #dmg-glow { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease-out; }

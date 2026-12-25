@@ -9,6 +9,8 @@ One Tap is cut from [BLOCKOPS](https://github.com/Bad-Astronomer/Block-Ops) v1.1
 
 ## Unreleased
 
+- **New sniper scope:** a clear round glass with a hair-thin cross, and the world around it dimmed instead of black.
+
 ## 1.11.0 (2026-12-25)
 
 - **The game is One Tap now.** New name, and yellow instead of red. Red is left for damage, low health and errors.
