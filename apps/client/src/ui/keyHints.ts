@@ -21,8 +21,8 @@ let printed: Layout | undefined;
 /** A key's name on its keycap. */
 export function keyLabel(code: string, layout: Layout | undefined = printed): string {
   if (code.startsWith('Digit')) return code.slice(5);
-  const own = layout?.get(code)?.toUpperCase();
-  if (own?.trim() && own.length === 1) return own;
+  const own = layout?.get(code)?.trim(), big = own?.toUpperCase();
+  if (own && big) return big.length === own.length ? big : own; // (ß: its capital would be SS)
   return NAMES[code] ?? (code.startsWith('Key') ? code.slice(3) : code.startsWith('Numpad') ? `NUM ${code.slice(6).toUpperCase()}` : code.toUpperCase());
 }
 

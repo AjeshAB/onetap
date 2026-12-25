@@ -1,4 +1,4 @@
-import { ACTIONS, defaultBinds, type Action, type Binds } from './keybinds.ts';
+import { ACTIONS, defaultBinds, isShortcut, type Action, type Binds } from './keybinds.ts';
 
 /**
  * Keyboard + mouse input with pointer lock.
@@ -28,8 +28,15 @@ export class Input {
     this.setBinds(this.binds);
     window.addEventListener('keydown', (e) => {
       if (this.typing) return;
-      if (!this.locked && (!this.keysOnly() || e.ctrlKey || e.metaKey || e.altKey)) return; // (a spectator's browser shortcuts are the browser's)
+      if (!this.locked && (!this.keysOnly() || isShortcut(e, false))) return; // (a spectator's browser shortcuts are the browser's)
       if (['Space', 'Tab', 'KeyR', 'F3', 'ArrowLeft', 'ArrowRight'].includes(e.code) || e.ctrlKey || (this.bound.has(e.code) && !e.metaKey)) e.preventDefault();
+      if (e.key === '/' || e.key === "'") e.preventDefault(); // (Firefox's quick find)
+      // AltGr on Windows is a left Ctrl nobody pressed, then the right Alt; held down, the pair repeats.
+      if (e.code === 'ControlLeft' && e.repeat && this.keys.has('AltRight')) return;
+      if (e.code === 'AltRight' && e.key === 'AltGraph') {
+        this.pressed.delete('ControlLeft');
+        this.keys.delete('ControlLeft');
+      }
       this.press(e.code);
     });
     window.addEventListener('keyup', (e) => this.release(e.code));
@@ -42,7 +49,7 @@ export class Input {
     });
     document.addEventListener('mousedown', (e) => {
       this.keepPage(e);
-      if (!this.locked) return;
+      if (!this.locked && !this.keysOnly()) return;
       if (!this.typing) this.press(`Mouse${e.button}`);
     });
     document.addEventListener('mouseup', (e) => {

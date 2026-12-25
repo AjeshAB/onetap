@@ -3,7 +3,7 @@
  *   npx tsx scripts/keybinds-test.ts
  */
 import assert from 'node:assert/strict';
-import { bindable, cleanBinds, defaultBinds, isBound, rebind } from '../apps/client/src/input/keybinds.ts';
+import { bindable, cleanBinds, defaultBinds, isBound, isShortcut, rebind } from '../apps/client/src/input/keybinds.ts';
 import { keyLabel } from '../apps/client/src/ui/keyHints.ts';
 
 let fails = 0;
@@ -50,6 +50,13 @@ test('a damaged entry with nothing usable left gets its defaults', () => {
   assert.deepEqual(cleanBinds({ fire: ['Foo', null] }).fire, ['Mouse0', '']);
   assert.deepEqual(cleanBinds({ crouch: ['Escape', 5], jump: ['KeyC', ''] }).crouch, ['', 'ControlLeft']); // (only those still free)
 });
+test("the browser's shortcuts stay its own", () => {
+  const e = { code: 'KeyR', metaKey: false, ctrlKey: false, altKey: false };
+  assert.ok(isShortcut({ ...e, metaKey: true }, false) && isShortcut({ ...e, metaKey: true }, true));
+  assert.ok(isShortcut({ ...e, ctrlKey: true }, false));
+  assert.ok(!isShortcut({ ...e, ctrlKey: true }, true), 'crouching on Ctrl in a game, keys still count');
+  assert.ok(!isShortcut(e, false) && !isShortcut({ ...e, code: 'ControlLeft', ctrlKey: true }, false) && !isShortcut({ ...e, code: 'AltLeft', altKey: true }, false));
+});
 test('no key does two things after loading', () => {
   const dup = cleanBinds({ jump: ['KeyP', ''], chat: ['KeyP', ''] });
   assert.deepEqual(dup.jump, ['KeyP', '']);
@@ -68,6 +75,7 @@ test('by what is printed on it, where the browser knows', () => {
   const azerty = new Map([['KeyW', 'z']]);
   assert.equal(keyLabel('KeyW', azerty), 'Z');
   assert.equal(keyLabel('Space', azerty), 'SPACE');
+  assert.equal(keyLabel('Minus', new Map([['Minus', 'ß']])), 'ß'); // (German: its capital is two letters)
 });
 
 // Input, on a page that isn't there: the listeners it adds, called by hand.
@@ -97,6 +105,39 @@ test('a side button that is one of your keys never goes back a page', () => {
   input.locked = false; // (the tablet took the mouse back before the button came up)
   assert.ok(press('mouseup', { button: 3 }) && press('mousedown', { button: 3 }));
   assert.ok(!press('mouseup', { button: 4 }), 'the other one stays the browser\'s');
+});
+
+test('a spectator, who keeps the mouse, can use every key', () => {
+  const input = new Input({} as HTMLCanvasElement);
+  input.keysOnly = () => true;
+  input.setBinds(rebind(rebind(d, 'scoreboard', 0, 'ControlLeft').binds, 'chat', 0, 'Mouse1').binds);
+  press('keydown', { code: 'ControlLeft', ctrlKey: true });
+  assert.ok(input.held('scoreboard'));
+  press('keyup', { code: 'ControlLeft' });
+  assert.ok(!input.held('scoreboard'));
+  press('mousedown', { button: 1 });
+  assert.ok(input.tapped('chat'));
+  press('keydown', { code: 'KeyR', ctrlKey: true });
+  assert.ok(!input.keys.has('KeyR'), "Ctrl+R is still the browser's");
+  input.keysOnly = () => false;
+  press('mouseup', { button: 1 });
+  press('mousedown', { button: 1 });
+  assert.ok(!input.tapped('chat'), 'not on the menus');
+});
+test('AltGr on Windows comes with a left Ctrl nobody pressed', () => {
+  const input = new Input({} as HTMLCanvasElement);
+  input.locked = true;
+  press('keydown', { code: 'ControlLeft', ctrlKey: true });
+  press('keydown', { code: 'AltRight', key: 'AltGraph', ctrlKey: true, altKey: true });
+  assert.ok(!input.held('crouch') && !input.tapped('crouch') && input.keys.has('AltRight'));
+  press('keydown', { code: 'ControlLeft', ctrlKey: true, repeat: true });
+  assert.ok(!input.held('crouch'));
+});
+test("Firefox's quick find stays shut in a game", () => {
+  const input = new Input({} as HTMLCanvasElement);
+  input.setBinds(rebind(d, 'chat', 0, 'KeyT').binds);
+  input.locked = true;
+  assert.ok(press('keydown', { code: 'Slash', key: '/' }) && press('keydown', { code: 'Quote', key: "'" }) && press('keydown', { code: 'Digit7', key: '/' }));
 });
 
 console.log(fails ? `${fails} FAILED` : 'all PASS');

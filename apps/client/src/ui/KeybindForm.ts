@@ -26,6 +26,8 @@ export class KeybindForm {
   /** The rest of a press we took (its keyup, its mouseup and click) is ours too. */
   private tookKey = '';
   private tookButton = -1;
+  /** A left Ctrl waits a moment: AltGr on Windows sends one first, then the right Alt it means. */
+  private ctrlTimer = 0;
 
   constructor(private root: HTMLElement, private get: () => Binds, private set: (b: Binds) => void) {
     for (const group of GROUPS) {
@@ -55,6 +57,11 @@ export class KeybindForm {
     }
     window.addEventListener('blur', () => this.wait(null));
     this.sync();
+  }
+
+  /** Everything back to how it was: an old note would be wrong now. */
+  clearNote(): void {
+    this.note.textContent = '';
   }
 
   /** Shows the binds as they are now. */
@@ -90,6 +97,7 @@ export class KeybindForm {
   }
 
   private wait(box: Box | null) {
+    window.clearTimeout(this.ctrlTimer);
     if (box === this.waiting) return;
     if (!box) this.note.textContent = '';
     this.waiting = box;
@@ -105,8 +113,10 @@ export class KeybindForm {
     eat(e);
     this.tookKey = e.code;
     if (e.repeat) return;
+    window.clearTimeout(this.ctrlTimer);
     if (e.code === 'Escape') this.wait(null);
     else if (e.code === 'Backspace') this.take('');
+    else if (e.code === 'ControlLeft') this.ctrlTimer = window.setTimeout(() => this.take('ControlLeft'), 50);
     else if (bindable(e.code)) this.take(e.code);
     else this.note.textContent = "That key can't be used.";
   }

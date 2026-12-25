@@ -49,6 +49,15 @@ export function bindable(code: string): boolean {
   return BINDABLE.test(code);
 }
 
+/**
+ * Is this press the browser's (Cmd+R, Ctrl+T)? While the game has the mouse, Ctrl and Alt are keys like any other: you
+ * crouch on Ctrl. A modifier on its own is never a shortcut.
+ */
+export function isShortcut(e: Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'altKey'>, mouseTaken: boolean): boolean {
+  if (e.metaKey && !e.code.startsWith('Meta')) return true;
+  return !mouseTaken && ((e.ctrlKey && !e.code.startsWith('Control')) || (e.altKey && !e.code.startsWith('Alt')));
+}
+
 export function defaultBinds(): Binds {
   return Object.fromEntries(ACTIONS.map((a) => [a.id, a.keys])) as Binds;
 }

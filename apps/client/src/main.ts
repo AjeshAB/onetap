@@ -111,7 +111,10 @@ const setBinds = (binds: Binds) => {
   onSettingsChange();
 };
 const keybindForm = new KeybindForm($('keybinds'), () => game.settings.binds, setBinds);
-$('keys-reset').addEventListener('click', () => setBinds(defaultBinds()));
+$('keys-reset').addEventListener('click', () => {
+  setBinds(defaultBinds());
+  keybindForm.clearNote();
+});
 
 function syncForm(s: Settings) {
   sens.value = String(sensToSlider(s.sensitivity));
