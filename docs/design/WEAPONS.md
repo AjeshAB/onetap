@@ -1,7 +1,7 @@
 # Arsenal design (living document)
 
 > Written for BLOCKOPS, the game One Tap was cut from (2026-12-25). Where it speaks of Team Deathmatch, Gun Game, Zombies, Mudline, Meridian,
-> weather, grenades, attachments or guns that aren't in the game, that is history: the rest still holds.
+> weather, grenades or guns that aren't in the game, that is history: the rest still holds.
 
 Owner decisions from 2026-12-12. **Update (later on 2026-12-12): the owner wants the guns to feel like CS 1.6 /
 Condition Zero, so weapons now use the real CS numbers and recoil/spread model.** Full data, formulas and the
@@ -25,7 +25,7 @@ weapon definitions. Names are placeholders. Rename freely.
 
 - Loadout is picked on the death/spawn screen and remembered between matches. **No team restrictions.**
   If a weapon is unpopular, the group can agree not to use it. A host-side "weapon ban" room setting is a possible later addition.
-- Other keys: `Q` last weapon, mouse wheel cycles, `V` fire-mode toggle, `R` reload, `Z` toggle aim. Suppressor = barrel attachment (loadout tablet).
+- Other keys: `Q` last weapon, mouse wheel cycles, `V` fire-mode toggle, `R` reload, `Z` toggle aim, `T` laser or light. Parts: see [Attachments](#attachments).
 
 ## Fire modes
 
@@ -208,7 +208,8 @@ Shift sprint (ours) is ≈1.35× on top. Implemented for the M3 loadout (`speedM
 
 - **1× sights and 2× optics:** real 3D sights on the gun with a **lens shader** (ADR-0006): the glass shows the world
   behind it (2× zoomed, with a mild fisheye, only inside the lens), and the reticle sits at the exact screen centre.
-- **Snipers:** keep the full-screen scope overlay ([ADR-0005](../adr/0005-scope-rendering.md)).
+- **Snipers:** a clear round glass with a hair-thin cross, the world around it dimmed (owner, 2026-12-25, after a picture of a Roblox one-shot game;
+  [ADR-0005](../adr/0005-scope-rendering.md)).
 - **No 4× / 6× scopes** on rifles (owner: 1–2× only).
 - **The 2× is for rifles only** (owner, 2026-12-23: "Thats kinda my balancing rule"). SMGs, shotguns and pistols: 1×.
 - **Three sights, not eight** (owner's audit, 2026-12-23): "They should look like they belong", "All guns dont have to support all sights", "A few
@@ -218,6 +219,26 @@ Shift sprint (ours) is ≈1.35× on top. Implemented for the M3 loadout (`speedM
   10.3 cm long (owner, after trying 7.5, 8.5 and 9.35), its glass sits inside the eyepiece, and the bend at the edge of the lens stays mild ("it was just right before"); the Holo Hood lost its
   feet and the lever that stuck out on its left, so its body lies on the gun (owner: "it can be significantly lowered"). On the R4 it can't go lower: the gun's rear block touches
   the bottom of its window.
+
+## Attachments
+
+Back since 2026-12-25 (owner; [ADR-0017](../adr/0017-attachments-return.md)). The numbers and the fit are the owner's from BLOCKOPS.
+
+| Gun | Sight | Suppressor | Laser or light |
+|---|---|---|---|
+| Longbow, Sparrow | own scope | none | Red Laser, Blue Laser, Flashlight, Compact Light |
+| Service, Whisper, G-18 | Micro Dot | yes | Red Laser, Blue Laser, Compact Light |
+| Hand Cannon, Sixer | Micro Dot | none | Red Laser, Blue Laser, Compact Light |
+
+- **MODIFY** on the LOADOUT tab: click a gun. SWAP (or `F`) picks another one. Each gun remembers its own parts.
+- **Suppressor:** quiet (nobody hears it past 40 m, bots past 25 m), no flash, a fainter tracer. Damage 32 → 28 (Service), 34 → 30 (Whisper), 25 → 22 (G-18). Only the
+  Whisper gets more accurate too. A headshot still kills.
+- **Laser:** shots without aiming spread 20% less while it is on. Everyone sees the beam; it ends at the first wall or player. **Lights and the Micro Dot** change no numbers.
+- **When a change counts:** a sight at once; a suppressor, laser or light within 10 s of spawning if you haven't fired, otherwise with your next life.
+- **`T`** switches the laser or light. It starts on.
+- **A laser never leaves its gun:** yours starts on the line from your eye through the part you see, 0.9 m out, but at most half the way to a wall (`game/Rails.ts`).
+- **Micro Dot:** seven shapes in four colours, only you see them.
+- **Looks:** the parts take the gun's own colours; suppressors stay black.
 
 ## Mouse sensitivity (owner, 2026-12-25)
 

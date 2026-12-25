@@ -17,4 +17,5 @@ Names inside the code stay `blockops`: players don't see them, and settings alre
 
 - Less to load, less to test. The message format changed, so older replays don't play.
 - Bringing back a mode means taking it from BLOCKOPS and adapting it.
+- Attachments came back the same day ([ADR-0017](0017-attachments-return.md)).
 - Some recordings of removed guns are still inside the two big sound files, which are cut as a whole.
