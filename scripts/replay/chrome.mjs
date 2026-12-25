@@ -65,7 +65,8 @@ export async function openChrome(url, { size = '1280x720', flags = [], port = 99
 export const PLAY = `window.playMatch = async ({ map, time, players, secs }) => {
   const g = blockops;
   g.settings.recordReplays = true;
-  const net = await blockopsLobby.create({ roomName: 'replay check', maxPlayers: players, map, time, playerName: 'Rec', timeLimit: 15, killLimit: 150, maxHp: 100, bots: 'normal', hosted: true, cheats: 'all', matchSeconds: secs });
+  g.settings.attachments = { longbow: { rail: 'laser-a' }, sparrow: { rail: 'flashlight-a' }, service: { optic: 'reddot-b', barrel: 'suppressor', rail: 'flashlight-b' }, whisper: { barrel: 'suppressor', rail: 'laser-b' } };
+  const net = await blockopsLobby.create({ roomName: 'replay check', maxPlayers: players, map, time, playerName: 'Rec', timeLimit: 15, killLimit: 150, maxHp: 100, bots: 'normal', hosted: true, cheats: 'all', matchSeconds: secs, loadout: g.settings.loadout, att: g.settings.attachments, botParts: true });
   await g.startOnline(net);
   document.querySelectorAll('#loadout, #loading, #menu').forEach((e) => (e.hidden = true));
   g.input.locked = true; g.setPaused(false); g.input.reset = () => {};
@@ -90,6 +91,7 @@ export const PLAY = `window.playMatch = async ({ map, time, players, secs }) => 
     if (seen && bd < 60) { g.input.ads = bd > 10; g.input.fire = k % 3 !== 0; }
     if (k % 100 === 0) g.input.pressed.add('Space');
     if (k % 330 === 0) g.input.pressed.add('Digit2'); if (k % 330 === 60) g.input.pressed.add('Digit1'); if (k % 330 === 100) g.input.pressed.add('KeyF');
+    if (k % 90 === 40) g.input.pressed.add('KeyT'); if (k % 330 === 30) { const id = s.weapon.loadoutIds[1]; g.pickAttachment(id, 'optic', g.attachmentsFor(id).optic ? null : 'reddot-b'); g.pickAttachment(id, 'barrel', g.attachmentsFor(id).barrel ? null : 'suppressor'); }
   }, 50);
   return net.code;
 };
@@ -97,7 +99,9 @@ window.look2 = (g, s) => {
   const c = g.camera.position, r = {};
   for (const [id, x] of s.remotes.remotes) if (!x.gone) r[id] = [x.pos.x, x.pos.y, x.pos.z, x.yaw, x.slot].map((v) => +v.toFixed(3));
   const f = s.player.feet, st = s.weapon.st, k = s.player.correction;
-  return { f: [f.x + k.x, f.y + k.y, f.z + k.z].map((v) => +v.toFixed(4)), yaw: +s.player.yaw.toFixed(4), hp: s.hp, alive: s.alive, mag: st.mags[st.slot], slot: st.slot, gun: s.weapon.def.id, ads: +st.ads.toFixed(3),
+  const parts = [st.suppressed[st.slot], st.optic[st.slot], st.rail[st.slot], !!st.rail[st.slot] && st.railOn].join(), theirs = {};
+  for (const [id, x] of s.remotes.remotes) if (r[id]) theirs[id] = [x.slot, x.mods.optic[x.slot], x.mods.rail[x.slot], x.mods.suppressed[x.slot]].join();
+  return { parts, theirs, f: [f.x + k.x, f.y + k.y, f.z + k.z].map((v) => +v.toFixed(4)), yaw: +s.player.yaw.toFixed(4), hp: s.hp, alive: s.alive, mag: st.mags[st.slot], slot: st.slot, gun: s.weapon.def.id, ads: +st.ads.toFixed(3),
     left: +s.net.remaining.toFixed(2), score: s.net.match.lead, feed: [...document.querySelectorAll('#killfeed .kf')].map((e) => e.textContent.trim()).join(' | '), card: !document.getElementById('death-card').hidden,
     cam: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), r };
 };`;

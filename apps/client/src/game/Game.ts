@@ -870,10 +870,12 @@ export class Game implements Stage {
       } else this.hud.flashToast('JOINING THE GAME');
       this.onWatching(on);
     };
+    let rearmed = false; // (other guns, and the 'mods' that come right behind them aren't here yet)
     net.onLoadout = (ids: LoadoutIds) => {
       // The server swapped our weapons right away (just spawned, not fired yet, or /give).
       const before = [...s.weapon.loadoutIds];
-      s.weapon.setLoadout(ids, this.replay ? undefined : this.chosen(ids)); // ('mods' is right behind it)
+      s.weapon.setLoadout(ids, this.replay ? undefined : this.chosen(ids));
+      rearmed = true;
       let slot = this.wantSlot;
       if (performance.now() - this.giveAt < 3000) {
         // /give: the new gun straight into your hands.
@@ -887,7 +889,11 @@ export class Game implements Stage {
       const own = this.specOwn?.weapon ?? s.weapon, before = own.st;
       const suppressed = !!before.suppressed[own.slot], rail = before.rail[own.slot] ?? '';
       own.setMods(mods);
-      if (own === s.weapon) this.partsChanged(s, suppressed, rail);
+      if (own === s.weapon) {
+        if (rearmed) this.viewmodel.setParts(this.partsIn(s, this.wantSlot)); // (they came with the guns: nothing was screwed on)
+        else this.partsChanged(s, suppressed, rail);
+        rearmed = false;
+      }
       this.onLoadoutChanged();
     };
     net.onClosed = (code: number) => {
@@ -1577,7 +1583,8 @@ export class Game implements Stage {
     net.matchAt = now;
     net.onRoster();
     net.onMatch(k.match);
-    s.weapon.setLoadout(k.loadout);
+    s.weapon.setLoadout(k.loadout, k.mods);
+    this.replayRail = null;
     this.viewmodel.blood.clear();
     this.viewmodel.setHidden(false);
     this.scoped = false;
@@ -1585,10 +1592,13 @@ export class Game implements Stage {
     this.selectSlot(Math.min(this.wantSlot, s.weapon.loadout.length - 1), true);
   }
 
-  /** A replay's tick, before anything else: which gun you asked for, a look at it, your health. */
+  /** A replay's tick, before anything else: which gun you asked for, your laser or light, a look at it, your health. */
+  private replayRail: boolean | null = null;
   private replayHands(s: Session, rp: ReplayPlayer) {
-    const want = rp.own(C.want), hp = rp.own(C.hp);
+    const want = rp.own(C.want), hp = rp.own(C.hp), rail = rp.flag(OWN.RAIL_ON);
     if (want !== this.wantSlot && s.weapon.loadout[want]) this.selectSlot(want);
+    if (this.replayRail === !rail && s.alive && s.weapon.st.rail[s.weapon.slot]) this.sfx.dry(); // click
+    this.replayRail = rail;
     if (rp.flag(OWN.INSPECT)) this.viewmodel.inspect();
     if (s.alive && hp !== s.hp) {
       s.hp = hp;
@@ -1601,7 +1611,7 @@ export class Game implements Stage {
     const net = s.net!, now = performance.now(), d = s.death;
     return {
       tick: s.remotes!.lastTick, roster: [...net.roster.values()], match: { ...net.match!, remaining: net.remaining }, pings: [...net.pings],
-      alive: s.alive, maxHp: s.maxHp, loadout: s.weapon.loadoutIds,
+      alive: s.alive, maxHp: s.maxHp, loadout: s.weapon.loadoutIds, mods: { suppressed: s.weapon.st.suppressed, optic: s.weapon.st.optic, rail: s.weapon.st.rail },
       death: d && { killer: d.killer, x: d.at.x, y: d.at.y, z: d.at.z, ago: now - d.t, left: d.respawnAt - now },
       lastKiller: s.lastKiller, kills: s.kills.map((k) => now - k.t),
       respawns: [...this.respawnAt].filter(([, at]) => at > now).map(([id, at]) => [id, at - now]),
